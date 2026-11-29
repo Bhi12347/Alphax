@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>AlphaX - Free SHIBA Mining</title>
+<title>AlphaX - Free $SHIBA Mining</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
@@ -129,11 +129,14 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .btn-disabled{background:rgba(255,255,255,.08);color:var(--mu);cursor:not-allowed;box-shadow:none}
 .btn-collect{width:auto;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#22e58b,#12b886);color:#04281a}
 .btn-collect.btn-disabled{background:rgba(255,255,255,.08);color:var(--mu);box-shadow:none}
+.ad-btn{width:auto;min-width:78px;padding:8px 18px;font-size:11px;flex-shrink:0}
 
 .task-pills{display:flex;gap:8px;margin-bottom:15px}
 .task-pill{flex:1;padding:10px;font-size:11px;font-weight:700;border-radius:14px;background:var(--ink);border:1px solid var(--bd);color:var(--mu);text-align:center;cursor:pointer}
 .task-pill.active{background:var(--g1);color:#fff;border-color:transparent}
-.history-item{background:rgba(0,0,0,.25);border:1px solid var(--bd);border-radius:16px;padding:12px;margin-top:8px;font-size:12px;display:flex;justify-content:space-between;align-items:center;text-align:left}
+.history-item{background:rgba(0,0,0,.25);border:1px solid var(--bd);border-radius:16px;padding:12px;margin-top:8px;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
+.ad-item{margin-top:12px;padding:14px}
+.ads-more{text-align:center;color:var(--mu);font-size:11px;font-weight:600;padding:18px 0 8px}
 
 .trx-input-wrapper{position:relative;display:flex;align-items:center;margin:8px 0 12px}
 .trx-input-wrapper input{width:100%;padding:14px 64px 14px 14px;font-size:12px;font-weight:600;background:var(--ink);border:1px solid var(--bd);border-radius:16px;color:#fff;outline:0}
@@ -197,8 +200,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .wd-row{display:flex;justify-content:space-between;align-items:center}
 .wd-min{font-size:11px;color:var(--mu);font-weight:600}
 
-.bottom-nav{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);width:92%;max-width:400px;background:rgba(20,14,38,.85);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--bd);border-radius:28px;box-shadow:0 12px 40px rgba(0,0,0,.6);display:flex;justify-content:space-around;align-items:center;padding:9px 10px;z-index:999999}
-.nav-item{color:var(--mu);display:flex;flex-direction:column;align-items:center;font-size:10px;font-weight:600;gap:4px;flex:1;cursor:pointer}
+.bottom-nav{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);width:92%;max-width:400px;background:rgba(20,14,38,.85);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--bd);border-radius:28px;box-shadow:0 12px 40px rgba(0,0,0,.6);display:flex;justify-content:space-around;align-items:center;padding:9px 4px;z-index:999999}
+.nav-item{color:var(--mu);display:flex;flex-direction:column;align-items:center;font-size:9.5px;font-weight:600;gap:4px;flex:1;cursor:pointer}
 .nav-item i{font-size:19px}
 .nav-item.active{color:#fff}
 .nav-item.active i{color:var(--or);filter:drop-shadow(0 0 8px rgba(255,159,28,.8))}
@@ -336,7 +339,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     </div>
 
     <div id="tab-home" class="tab-content active">
-        <div class="eyebrow">SHIBA FREE MINER</div>
+        <div class="eyebrow">$SHIBA FREE MINER</div>
         <div class="dash-row">
             <div class="dash-title">Dashboard</div>
             <div class="plan-pill"><i class="dot"></i> Active</div>
@@ -344,25 +347,25 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 
         <div class="balance-card">
             <div class="bal-top"><span class="bal-label">TOTAL BALANCE</span><span class="earn-pill"><i class="dot"></i> Earnings</span></div>
-            <div class="bal-amount"><span id="main-balance">0.0000</span> <small>SHIBA</small></div>
+            <div class="bal-amount"><span id="main-balance">0.0000</span> <small>$SHIBA</small></div>
             <div class="bal-actions">
-                <button class="btn btn-gold" onclick="switchTab('tasks')"><i class="fa-solid fa-gift"></i> Free Shiba</button>
+                <button class="btn btn-gold" onclick="switchTab('tasks')"><i class="fa-solid fa-gift"></i> Free $SHIBA</button>
                 <button class="btn btn-gold" onclick="switchTab('withdraw')"><i class="fa-solid fa-arrow-up-from-bracket"></i> Withdraw</button>
             </div>
         </div>
 
         <div class="stat-grid">
             <div class="stat"><span>MINING PLAN</span><b>Active</b></div>
-            <div class="stat"><span>DAILY REWARD</span><b>1000</b></div>
+            <div class="stat"><span>DAILY REWARD</span><b>200</b></div>
             <div class="stat"><span>STATUS</span><b style="color:#8cf0a8;">Active</b></div>
         </div>
-        <div class="stat-note">+1000 SHIBA / day (No Investment Required)</div>
+        <div class="stat-note">+200 $SHIBA / day (No Investment Required)</div>
 
         <div class="live-card">
             <div class="live-icon"><i class="fa-solid fa-hammer"></i></div>
             <div class="live-mid">
                 <div class="live-head">LIVE MINING <span class="active-pill"><i class="dot"></i> Active</span></div>
-                <div class="live-amt"><span id="live-amount">0.0000</span> <small>SHIBA</small></div>
+                <div class="live-amt"><span id="live-amount">0.0000</span> <small>$SHIBA</small></div>
                 <div class="live-sub" id="live-sub">Loading...</div>
             </div>
             <button class="btn btn-collect" id="claim-btn" onclick="claimFreeMining()">Collect</button>
@@ -372,30 +375,40 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     <div id="tab-tasks" class="tab-content">
         <div class="title-header"><i class="fa-solid fa-clipboard-list" style="color:#f5c542;"></i> Tasks</div>
         <div class="task-pills">
-            <div class="task-pill active"><i class="fa-solid fa-paper-plane"></i> Social</div>
+            <div class="task-pill active" id="pill-social" onclick="taskSub('social')"><i class="fa-solid fa-paper-plane"></i> Social</div>
+            <div class="task-pill" id="pill-ads" onclick="taskSub('ads')"><i class="fa-solid fa-circle-play"></i> Ads</div>
         </div>
 
-        <div class="card">
-            <div class="history-item" style="margin-top:5px;">
-                <div><b>Join Telegram Channel 2</b><br><span style="font-size:10px;color:#f5c542;font-weight:bold;">+500 SHIBA</span></div>
-                <button class="btn btn-green" id="task-tg2-btn" style="width:auto;padding:8px 18px;font-size:11px;" onclick="handleTask('tg2','https://t.me/cryptotech16')">Start</button>
+        <!-- SOCIAL TASKS -->
+        <div id="task-social">
+            <div class="card">
+                <div class="history-item" style="margin-top:5px;">
+                    <div><b>Join Telegram Channel 2</b><br><span style="font-size:10px;color:#f5c542;font-weight:bold;">+300 $SHIBA</span></div>
+                    <button class="btn btn-green" id="task-tg2-btn" style="width:auto;padding:8px 18px;font-size:11px;" onclick="handleTask('tg2','https://t.me/cryptotech16')">Start</button>
+                </div>
+                <div class="history-item" style="margin-top:10px;">
+                    <div><b>Subscribe YouTube</b><br><span style="font-size:10px;color:#f5c542;font-weight:bold;">+300 $SHIBA</span><span style="font-size:9px;color:#d9b97a;font-weight:600;line-height:1.4;display:block;margin-top:3px;">Subscribe, submit your task &amp; claim your reward!</span></div>
+                    <button class="btn btn-green" id="task-yt1-btn" style="width:auto;padding:8px 18px;font-size:11px;" onclick="handleYT('yt1','https://youtube.com/@cryptotech2.1?si=A6C0ifRC2he49Rpg')">Open</button>
+                </div>
+                <div class="history-item" style="margin-top:10px;">
+                    <div><b>Subscribe YouTube 2</b><br><span style="font-size:10px;color:#f5c542;font-weight:bold;">+300 $SHIBA</span><span style="font-size:9px;color:#d9b97a;font-weight:600;line-height:1.4;display:block;margin-top:3px;">Subscribe, submit your task &amp; claim your reward!</span></div>
+                    <button class="btn btn-green" id="task-yt2-btn" style="width:auto;padding:8px 18px;font-size:11px;" onclick="handleYT('yt2','https://youtube.com/@noor-e-eman-j4x?si=5uLYuYOp139kj9sJ')">Open</button>
+                </div>
             </div>
-            <div class="history-item" style="margin-top:10px;">
-                <div><b>Subscribe YouTube</b><br><span style="font-size:10px;color:#f5c542;font-weight:bold;">+500 SHIBA</span><span style="font-size:9px;color:#d9b97a;font-weight:600;line-height:1.4;display:block;margin-top:3px;">Subscribe, submit your task &amp; claim your reward!</span></div>
-                <button class="btn btn-green" id="task-yt1-btn" style="width:auto;padding:8px 18px;font-size:11px;" onclick="handleYT('yt1','https://youtube.com/@cryptotech2.1?si=A6C0ifRC2he49Rpg')">Open</button>
-            </div>
-            <div class="history-item" style="margin-top:10px;">
-                <div><b>Subscribe YouTube 2</b><br><span style="font-size:10px;color:#f5c542;font-weight:bold;">+500 SHIBA</span><span style="font-size:9px;color:#d9b97a;font-weight:600;line-height:1.4;display:block;margin-top:3px;">Subscribe, submit your task &amp; claim your reward!</span></div>
-                <button class="btn btn-green" id="task-yt2-btn" style="width:auto;padding:8px 18px;font-size:11px;" onclick="handleYT('yt2','https://youtube.com/@noor-e-eman-j4x?si=5uLYuYOp139kj9sJ')">Open</button>
-            </div>
+        </div>
+
+        <!-- ADS (unlimited, infinite scroll) -->
+        <div id="task-ads" style="display:none;">
+            <div id="ads-list"></div>
+            <div class="ads-more" id="ads-sentinel"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading more ads...</div>
         </div>
     </div>
 
     <div id="tab-earn" class="tab-content">
         <div class="title-header"><i class="fa-solid fa-users" style="color:#f5c542;"></i> Referrals</div>
-        <p style="font-size:12px;color:#94a3b8;margin:-8px 0 14px;text-align:left;">Invite friends and earn <b style="color:#f5c542;">1000 SHIBA</b> for every friend who joins and verifies!</p>
+        <p style="font-size:12px;color:#94a3b8;margin:-8px 0 14px;text-align:left;">Invite friends and earn <b style="color:#f5c542;">500 $SHIBA</b> for every friend who joins and verifies!</p>
 
-        <div class="lvl-card"><span>LEVEL 1</span><b>1000 SHIBA</b><em>Direct Friends</em></div>
+        <div class="lvl-card"><span>LEVEL 1</span><b>500 $SHIBA</b><em>Direct Friends</em></div>
 
         <div class="card">
             <span class="card-label">YOUR EXCLUSIVE REFERRAL LINK</span>
@@ -405,7 +418,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
             </div>
             <button class="btn btn-gold" onclick="shareRefLink()" style="margin-top:5px;font-size:15px;"><i class="fa-solid fa-link"></i> SHARE LINK</button>
             <div class="ref-line"><span>Total Team Members:</span><b id="ref-total">0 Friends</b></div>
-            <div class="ref-line"><span>Total Referral Bonus Earned:</span><b id="ref-bonus" style="color:#8cf0a8;">0 SHIBA</b></div>
+            <div class="ref-line"><span>Total Referral Bonus Earned:</span><b id="ref-bonus" style="color:#8cf0a8;">0 $SHIBA</b></div>
         </div>
 
         <div class="card">
@@ -416,13 +429,13 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     </div>
 
     <div id="tab-withdraw" class="tab-content">
-        <div class="wd-title"><i></i> WITHDRAW SHIBA TO EXTERNAL WALLET</div>
+        <div class="wd-title"><i></i> WITHDRAW $SHIBA TO EXTERNAL WALLET</div>
         <div class="card wd-card">
             <div class="card-label" style="text-align:center;">TOTAL AVAILABLE BALANCE</div>
-            <div class="wd-bal"><span id="withdraw-balance">0.0000</span> SHIBA</div>
-            <label class="card-label">SHIBA BEP-20 (BSC) ADDRESS</label>
-            <div class="wd-input"><i class="fa-solid fa-wallet" id="addr-icon"></i><input type="text" id="withdraw-address" placeholder="0x... wallet address" oninput="checkAddr()"></div>
-            <div class="wd-row"><label class="card-label">AMOUNT TO WITHDRAW</label><span class="wd-min">Min: 5000 SHIBA</span></div>
+            <div class="wd-bal"><span id="withdraw-balance">0.0000</span> $SHIBA</div>
+            <label class="card-label">$SHIBA BEP-20 (BSC) ADDRESS</label>
+            <div class="wd-input"><i class="fa-solid fa-wallet" id="addr-icon"></i><input type="text" id="withdraw-address" placeholder="0x... wallet address" autocomplete="off" oninput="checkAddr()"></div>
+            <div class="wd-row"><label class="card-label">AMOUNT TO WITHDRAW</label><span class="wd-min">Min: 5000 $SHIBA</span></div>
             <div class="wd-input"><i class="fa-solid fa-coins"></i><input type="number" id="withdraw-amount" placeholder="5000" min="5000"><button type="button" class="max-btn" onclick="setMaxWithdraw()">MAX</button></div>
             <button class="btn btn-gold" style="margin-top:6px;font-size:15px;" onclick="requestWithdraw()">CONFIRM WITHDRAWAL</button>
         </div>
@@ -436,6 +449,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     <nav class="bottom-nav">
         <a class="nav-item active" id="nav-home" onclick="switchTab('home')"><i class="fa-solid fa-microchip"></i><span>Core</span></a>
         <a class="nav-item" id="nav-tasks" onclick="switchTab('tasks')"><i class="fa-solid fa-clipboard-list"></i><span>Tasks</span></a>
+        <a class="nav-item" id="nav-ads" onclick="showAdsTab()"><i class="fa-solid fa-circle-play"></i><span>Ads</span></a>
         <a class="nav-item" id="nav-mining" onclick="claimFreeMining()"><div class="nav-mining-btn"><i class="fa-solid fa-bolt"></i></div><span>Collect</span></a>
         <a class="nav-item" id="nav-earn" onclick="switchTab('earn')"><i class="fa-solid fa-users"></i><span>Referrals</span></a>
         <a class="nav-item" id="nav-withdraw" onclick="switchTab('withdraw')"><i class="fa-solid fa-wallet"></i><span>Wallet</span></a>
@@ -449,12 +463,13 @@ if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
 const API_BASE = 'https://alphax-ip3i.onrender.com';
 const BOT_USERNAME = 'AlphaXEarnTg_bot';
 const COOLDOWN = 24 * 3600 * 1000;
+const DAILY = 200;
+const AD_LINK = 'https://uplcm.com/4/12383384';
+const AD_WATCH_MS = 15 * 1000;
 const initData = (tg && tg.initData) || '';
 const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
 
 // ===== User ID =====
-// Telegram se ID na mile to 777777 dikhegi.
-// Sab users ke liye 777777 dikhana ho to FORCE_TEST_ID = true kar do.
 const TEST_USER_ID = 777777;
 const FORCE_TEST_ID = false;
 const userId = (FORCE_TEST_ID || !(tgUser && tgUser.id)) ? TEST_USER_ID : tgUser.id;
@@ -520,6 +535,7 @@ function renderAll() {
     document.getElementById('main-balance').innerText = S.balance.toFixed(4);
     document.getElementById('withdraw-balance').innerText = S.balance.toFixed(4);
     updateTaskButtons();
+    renderAds();
     renderReferrals();
     renderHistory();
     checkMiningTimer();
@@ -530,7 +546,7 @@ function showToast(m) {
     document.getElementById('toast-msg').innerText = m;
     t.classList.add('show');
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => t.classList.remove('show'), 3000);
+    showToast._t = setTimeout(() => t.classList.remove('show'), 3500);
 }
 function showVerify() { document.getElementById('verification-screen').style.display = 'flex'; }
 function hideVerify() { document.getElementById('verification-screen').style.display = 'none'; }
@@ -572,15 +588,11 @@ async function checkVerification() {
     hideVerify();
     switchTab('home');
     axMarkSeen();
-    showToast('Verification successful!');
+    showToast(r.bonus ? 'Verification successful! +' + r.bonus + ' $SHIBA bonus' : 'Verification successful!');
 }
 
 /* =====================================================
    DEVICE CHECK  (1 phone = 1 account)
-   - Phone par permanent ID (localStorage + IndexedDB) save hoti hai
-   - Us ID ke saath pehla Telegram user "owner" ban jata hai
-   - Doosra Telegram account usi phone par khule to BLOCK
-   - Device ID + fingerprint server ko bhi jata hai (server par bhi check lagao)
    ===================================================== */
 const DEVICE_LOCK = true;   // false karne se local check band
 
@@ -620,7 +632,7 @@ function axFingerprint() {  // phone ki hardware/browser pehchan
         n.hardwareConcurrency, n.deviceMemory, n.platform, n.maxTouchPoints, tz, n.language, gl, cv].join('|'));
 }
 
-function axFingerprint2() { // sirf hardware (canvas/timezone/language nahi) - alag Telegram app me bhi same rehta hai
+function axFingerprint2() { // sirf hardware
     const n = navigator, sc = screen;
     let gl = '';
     try {
@@ -675,8 +687,6 @@ const devPromise = axDevice()
 
 /* =====================================================
    ALPHA X STARTUP ANIMATION
-   Server call (/api/me) piche chalti rehti hai.
-   Animation poori hone par CONTINUE dabane se bot khulta hai.
    ===================================================== */
 function axRunIntro(apiPromise) {
     const $ = id => document.getElementById(id);
@@ -753,7 +763,6 @@ function axRunIntro(apiPromise) {
 
     /* Steps */
     return new Promise(async resolve => {
-        // CONTINUE dabane par server ka result le kar bot kholo
         $('ax-go').addEventListener('click', async () => {
             const btn = $('ax-go');
             btn.disabled = true;
@@ -763,7 +772,6 @@ function axRunIntro(apiPromise) {
 
         await sleep(900);
 
-        // 1) Account status (asli server call)
         begin(1, 'Checking account status...');
         setProgress(12, 'Account status');
         const res = await Promise.all([sleep(1500), apiPromise]);
@@ -771,7 +779,6 @@ function axRunIntro(apiPromise) {
         finish(1, srv.ok ? 'Account verified • Status: Active' : 'Account check complete');
         setProgress(36);
 
-        // 2) Multiple account detection (asli device check: local + server)
         begin(2, 'Scanning this device...');
         setProgress(42, 'Device check');
         await sleep(1600);
@@ -782,13 +789,12 @@ function axRunIntro(apiPromise) {
             sp.classList.add('ax-blocked');
             setProgress(42, 'Access denied');
             $('ax-block').style.display = 'block';
-            resolve({ ok: false, blocked: true });   // CONTINUE nahi aayega, bot yahin band
+            resolve({ ok: false, blocked: true });
             return;
         }
         finish(2, 'No duplicate account found');
         setProgress(68);
 
-        // 3) Launch
         begin(3, 'Launching Alpha X Bot...');
         setProgress(80, 'Launching');
         await sleep(1700);
@@ -803,7 +809,6 @@ function axRunIntro(apiPromise) {
 
 const $id = id => document.getElementById(id);
 
-// Intro (animation page) sirf pehli baar: verified hoke bot khulne ke baad dobara nahi aayega
 async function axSeen() {
     let v = null;
     try { v = localStorage.getItem('ax_seen_' + userId); } catch (e) {}
@@ -815,7 +820,6 @@ async function axMarkSeen() {
     try { await axIdbSet('seen_' + userId, '1'); } catch (e) {}
 }
 
-// Multiple account: seedha blocked page, bot nahi khulega
 function showBlocked() {
     BLOCKED = true;
     ['ax-loader', 'splash-screen', 'verification-screen'].forEach(id => { const e = $id(id); if (e) e.style.display = 'none'; });
@@ -825,13 +829,13 @@ function showBlocked() {
 async function startApp() {
     const dev = await devPromise;
     const seen = await axSeen();
-    if (dev.conflict) { showBlocked(); return; }          // is phone par pehle doosra account tha
+    if (dev.conflict) { showBlocked(); return; }
 
-    const r = await api('/api/me', null, 3);              // device ID ke saath server call
+    const r = await api('/api/me', null, 3);
     const loader = $id('ax-loader');
     if (loader) loader.style.display = 'none';
 
-    if (r.code === 'MULTI_ACCOUNT') { showBlocked(); return; }   // server ne multiple account pakda
+    if (r.code === 'MULTI_ACCOUNT') { showBlocked(); return; }
 
     const splash = $id('splash-screen');
     if (!r.ok) {
@@ -842,14 +846,13 @@ async function startApp() {
     }
 
     if (!seen && !r.data.isVerified) {
-        // Sirf naya (abhi tak verify na hua) user: animation page dikhao
         splash.style.display = 'block';
         const x = await axRunIntro(Promise.resolve(r));
         if (x.blocked) { showBlocked(); return; }
         splash.style.opacity = '0';
         setTimeout(() => splash.remove(), 500);
     } else if (splash) {
-        splash.remove();                                  // dobara aane par seedha bot
+        splash.remove();
     }
 
     setState(r.data);
@@ -872,14 +875,14 @@ function copyRefLink() {
 
 function shareRefLink() {
     openLink('https://t.me/share/url?url=' + encodeURIComponent(document.getElementById('ref-link').value) +
-        '&text=' + encodeURIComponent('Get free SHIBA every day! 🐕'));
+        '&text=' + encodeURIComponent('Get free $SHIBA every day! 🐕'));
 }
 
 function renderReferrals() {
     const list = (S && S.referrals) || [];
     const total = list.reduce((t, r) => t + Number(r.bonus || 0), 0);
     document.getElementById('ref-total').innerText = list.length + (list.length === 1 ? ' Friend' : ' Friends');
-    document.getElementById('ref-bonus').innerText = total.toLocaleString() + ' SHIBA';
+    document.getElementById('ref-bonus').innerText = total.toLocaleString() + ' $SHIBA';
 
     const box = document.getElementById('ref-list');
     if (!list.length) {
@@ -903,7 +906,7 @@ async function claimFreeMining() {
     const r = await api('/api/claim');
     if (!r.ok) { showToast(r.error || 'Error'); return; }
     setState(r.data);
-    showToast('+1000 SHIBA claimed!');
+    showToast('+' + DAILY + ' $SHIBA claimed!');
 }
 
 function checkMiningTimer() {
@@ -914,12 +917,12 @@ function checkMiningTimer() {
     const elapsed = Date.now() + timeOffset - S.lastClaimTime;
 
     if (elapsed >= COOLDOWN) {
-        amt.innerText = '1000.0000';
+        amt.innerText = DAILY.toFixed(4);
         sub.innerText = 'Ready to collect';
         btn.innerText = 'Collect';
         btn.className = 'btn btn-collect';
     } else {
-        amt.innerText = (1000 * elapsed / COOLDOWN).toFixed(4);
+        amt.innerText = (DAILY * elapsed / COOLDOWN).toFixed(4);
         const left = COOLDOWN - elapsed;
         const p = n => String(n).padStart(2, '0');
         sub.innerText = 'Next collect in ' +
@@ -938,7 +941,7 @@ setInterval(checkMiningTimer, 1000);
 function updateTaskButtons() {
     Object.keys(TASK_BTN).forEach(id => {
         const b = document.getElementById(TASK_BTN[id]);
-        const pending = S && S.proof ? S.proof.task : null;   // server pending claim
+        const pending = S && S.proof ? S.proof.task : null;
         let text, cls;
 
         if (S && S.tasks && S.tasks[id]) {
@@ -981,7 +984,7 @@ async function handleTask(id, link) {
     busy = false;
     if (!r.ok) { showToast(r.error || 'Error'); return; }
     setState(r.data);
-    showToast('+500 SHIBA claimed!');
+    showToast('+300 $SHIBA claimed!');
 }
 
 // YouTube: Open -> (subscribe, wapas aao) -> Submit -> Claim
@@ -992,7 +995,6 @@ async function handleYT(id, link) {
 
     const pending = S.proof ? S.proof.task : null;
 
-    // Doosra task pending ke dauran allowed nahi
     if (pending && pending !== id) {
         showToast('Please claim your pending reward first.');
         return;
@@ -1010,7 +1012,7 @@ async function handleYT(id, link) {
         }
         taskState[id] = null;
         setState(r.data);
-        showToast('+500 SHIBA claimed!');
+        showToast('+300 $SHIBA claimed!');
         return;
     }
 
@@ -1035,6 +1037,111 @@ async function handleYT(id, link) {
     setState(r.data);
     showToast('Submitted! Now tap Claim.');
 }
+
+/* =====================================================
+   ADS  (unlimited, +100 $SHIBA per ad, 15 second watch lazmi)
+   Open -> ad link khulta hai -> 15 sec dekho -> wapas aa kar Claim
+   Jaldi wapas aaye to claim nahi hoga, dobara Open karna padega.
+   ===================================================== */
+function taskSub(which) {
+    $id('task-social').style.display = which === 'social' ? 'block' : 'none';
+    $id('task-ads').style.display = which === 'ads' ? 'block' : 'none';
+    $id('pill-social').classList.toggle('active', which === 'social');
+    $id('pill-ads').classList.toggle('active', which === 'ads');
+    if (which === 'ads') renderAds();
+}
+
+let adsCount = 10;      // kitne ad cards dikh rahe hain (scroll par barhte hain)
+let adHidden = false;   // ad kholne ke baad app background mein gayi?
+
+function renderAds() {
+    const box = $id('ads-list');
+    if (!box || !S) return;
+    const base = (S.adsWatched || 0) + 1;
+    let h = '';
+    for (let i = 0; i < adsCount; i++) {
+        const n = base + i;
+        h += '<div class="history-item ad-item"><div><b>Watch Ad #' + n + '</b><br>' +
+            '<span style="font-size:10px;color:#f5c542;font-weight:bold;">+100 $SHIBA</span>' +
+            '<span style="font-size:9px;color:#d9b97a;font-weight:600;line-height:1.4;display:block;margin-top:3px;">Open the ad, watch it fully (15s) &amp; come back to claim your reward!</span></div>' +
+            '<button class="btn btn-green ad-btn" id="ad-btn-' + n + '" onclick="handleAd(' + n + ')">Open</button></div>';
+    }
+    box.innerHTML = h;
+    tickAds();
+}
+
+function tickAds() {
+    if (!S) return;
+    document.querySelectorAll('.ad-btn').forEach(b => {
+        const n = Number(b.id.replace('ad-btn-', ''));
+        let text = 'Open', cls = 'btn ad-btn btn-green';
+        if (S.ad && S.ad.adNo === n) {
+            const left = AD_WATCH_MS - (Date.now() + timeOffset - S.ad.startedAt);
+            if (left > 0) { text = 'Wait ' + Math.ceil(left / 1000) + 's'; cls = 'btn ad-btn btn-disabled'; }
+            else { text = 'Claim'; cls = 'btn ad-btn btn-gold'; }
+        }
+        if (b.innerText !== text) b.innerText = text;
+        if (b.className !== cls) b.className = cls;
+    });
+}
+setInterval(tickAds, 1000);
+
+async function handleAd(n) {
+    if (!S || !S.isVerified) { showVerify(); return; }
+    if (busy) return;
+
+    // Is ad ka session chal raha hai -> Claim
+    if (S.ad && S.ad.adNo === n) {
+        const left = AD_WATCH_MS - (Date.now() + timeOffset - S.ad.startedAt);
+        if (left > 0) { showToast('Please watch the ad fully. ' + Math.ceil(left / 1000) + 's remaining.'); return; }
+        busy = true;
+        const r = await api('/api/ad/claim');
+        busy = false;
+        if (!r.ok) {
+            showToast(r.error || 'Error');
+            if (r.data) setState(r.data);
+            return;
+        }
+        setState(r.data);
+        showToast('+100 $SHIBA claimed!');
+        return;
+    }
+
+    // Open: session start + ad link
+    busy = true;
+    const r = await api('/api/ad/start', { adNo: n });
+    busy = false;
+    if (!r.ok) { showToast(r.error || 'Error'); return; }
+    setState(r.data);
+    adHidden = false;
+    openLink(AD_LINK);
+}
+
+// Ad se 15 second se pehle wapas aaye -> cancel, dobara Open karna hoga
+document.addEventListener('visibilitychange', () => {
+    if (!S || !S.ad) return;
+    if (document.hidden) { adHidden = true; return; }
+    if (!adHidden) return;
+    adHidden = false;
+    const el = Date.now() + timeOffset - S.ad.startedAt;
+    if (el < AD_WATCH_MS) {
+        showToast('Watch the ad fully for 15 seconds, then come back to claim.');
+        api('/api/ad/cancel').then(r => { if (r && r.ok) setState(r.data); });
+    }
+});
+
+// Infinite scroll: neeche pahunchte hi 10 aur ads
+(function () {
+    const s = $id('ads-sentinel');
+    if (!s || !('IntersectionObserver' in window)) return;
+    const obs = new IntersectionObserver(es => {
+        if (!es[0].isIntersecting || !S) return;
+        adsCount += 10;
+        renderAds();
+        obs.unobserve(s); obs.observe(s);
+    }, { rootMargin: '250px' });
+    obs.observe(s);
+})();
 
 function renderHistory() {
     const box = document.getElementById('withdraw-history-list');
@@ -1063,6 +1170,13 @@ function setMaxWithdraw() {
     if (S) document.getElementById('withdraw-amount').value = Math.floor(S.balance);
 }
 
+function showAdsTab() {
+    switchTab('tasks');
+    taskSub('ads');
+    document.getElementById('nav-tasks').classList.remove('active');
+    document.getElementById('nav-ads').classList.add('active');
+}
+
 function switchTab(t) {
     document.querySelectorAll('.tab-content').forEach(e => e.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
@@ -1070,13 +1184,14 @@ function switchTab(t) {
     document.getElementById('nav-' + t).classList.add('active');
 }
 
+// Wallet save nahi hota: har withdraw par koi bhi BEP-20 address daal sakte hain
 async function requestWithdraw() {
     if (!S || !S.isVerified) { showVerify(); return; }
     const addr = document.getElementById('withdraw-address').value.trim();
     const amt = parseFloat(document.getElementById('withdraw-amount').value);
     if (!addr || !amt) { showToast('Please fill all fields!'); return; }
     if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) { showToast('Invalid BEP-20 wallet address!'); return; }
-    if (amt < 5000) { showToast('Minimum withdrawal is 5000 SHIBA!'); return; }
+    if (amt < 5000) { showToast('Minimum withdrawal is 5000 $SHIBA!'); return; }
 
     const r = await api('/api/withdraw', { amount: amt, address: addr });
     if (!r.ok) { showToast(r.error || 'Error'); return; }
