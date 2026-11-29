@@ -1,7 +1,7 @@
 {
   "name": "alphax-bot",
   "version": "1.0.0",
-  "description": "AlphaX Free SHIBA Mining - Telegram Mini App backend",
+  "description": "AlphaX Free $SHIBA Mining - Telegram Mini App backend",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -12,6 +12,6 @@
     "mongoose": "^7.5.0"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": "20.x"
   }
 }
