@@ -751,9 +751,9 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
         User.countDocuments(),
         User.countDocuments({ isVerified: true }),
         PendingRequest.find({}).sort({ _id: -1 }),
-        User.aggregate([{ $group: { _id: null, bal: { $sum: '$balance' }, paid: { $sum: '$totalWithdrawn' } } }])
+        User.aggregate([{ $group: { _id: null, bal: { $sum: '$balance' }, paid: { $sum: '$totalWithdrawn' }, ads: { $sum: '$adsWatched' } } }])
     ]);
-    const s = agg[0] || { bal: 0, paid: 0 };
+    const s = agg[0] || { bal: 0, paid: 0, ads: 0 };
     const q = String(req.query.search || '').trim().slice(0, 64);
     const found = q ? await User.findOne({ $or: [{ id: q }, { username: q.startsWith('@') ? q : '@' + q }] }) : null;
 
@@ -765,7 +765,8 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
     const userBox = found ? `<div class="box">
 <p>👤 <b>${esc(found.username)}</b> | ID: <code>${esc(found.id)}</code></p>
 <p>💰 Balance: <b>${found.balance} $SHIBA</b> | 📤 Total Withdrawn: <b>${found.totalWithdrawn}</b></p>
-<p>✅ Verified: ${found.isVerified ? 'Yes' : 'No'} | 🚫 Banned: ${found.isBanned ? 'Yes' : 'No'} | 👥 Referrals: ${found.referrals.length} | 📺 Ads: ${found.adsWatched || 0} | Referred by: ${esc(found.referredBy || 'Direct')}</p>
+<p>📺 Ads Watched: <b>${found.adsWatched || 0}</b> | 👥 Total Referrals: <b>${found.referrals.length}</b></p>
+<p>✅ Verified: ${found.isVerified ? 'Yes' : 'No'} | 🚫 Banned: ${found.isBanned ? 'Yes' : 'No'} | Referred by: ${esc(found.referredBy || 'Direct')}</p>
 <div class="row"><input type="number" id="amt" placeholder="Amount">
 <button class="b g" data-act="bal" data-do="add" data-uid="${esc(found.id)}">+ Add</button>
 <button class="b r" data-act="bal" data-do="cut" data-uid="${esc(found.id)}">- Cut</button>
@@ -789,6 +790,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;bord
 <div class="st"><small>Verified Users</small><div>${verified}</div></div>
 <div class="st"><small>Users' Balance</small><div>${Math.floor(s.bal)} $SHIBA</div></div>
 <div class="st"><small>Paid Out</small><div>${Math.floor(s.paid)} $SHIBA</div></div>
+<div class="st"><small>Total Ads Watched</small><div>${s.ads || 0}</div></div>
 <div class="st"><small>Pending Requests</small><div>${pending.length}</div></div></div>
 <div class="card"><h3>⏳ Pending Withdrawal Requests</h3>${pending.length ? `<table><tr><th>User ID</th><th>Amount</th><th>Refs / Ads</th><th>Wallet</th><th>Action</th></tr>${reqRows}</table>` : '<p style="color:#a8a29e;font-size:12px">No pending requests.</p>'}</div>
 <div class="card"><h3>🔍 Search & Manage User</h3><form method="GET" class="row"><input name="search" placeholder="Telegram ID or @username" value="${esc(q)}"><button class="b">Search</button></form>${userBox}</div>
