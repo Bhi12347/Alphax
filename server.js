@@ -35,6 +35,8 @@ const AD_WATCH_MS = 15 * 1000; // ad kam az kam 15 second dekhna lazmi
 const COOLDOWN = 24 * 60 * 60 * 1000;
 const BOT_USERNAME = 'AlphaXEarnTg_bot';
 const PAYMENT_CHANNEL = '@paymentchanneluta'; // bot is channel ka admin hona chahiye
+// Group par bhi bhejna ho to Render env mein PAYMENT_GROUP_ID daalein (e.g. -1001234567890 ya @groupusername)
+const POST_TARGETS = [PAYMENT_CHANNEL, process.env.PAYMENT_GROUP_ID].filter(Boolean);
 
 // YouTube: Submit ke kitni der baad Claim allowed hoga (instant click abuse rokne ke liye).
 // 0 kar do agar delay nahi chahiye.
@@ -573,7 +575,7 @@ app.post('/api/withdraw', auth, wrap(async (req, res) => {
     }
 
     sendMsg(ADMIN_ID,
-        `📤 <b>New Withdraw Request</b>\n\n👤 User ID: <code>${esc(u.id)}</code>\n💰 Amount: <b>${amt} $SHIBA</b>\n🏦 Address: <code>${esc(address)}</code>`,
+        `📤 <b>New Withdraw Request</b>\n\n👤 User ID: <code>${esc(u.id)}</code>\n💰 Amount: <b>${amt} $SHIBA</b>\n🏦 Address: <code>${esc(address)}</code>\n\n👥 Total Referrals: <b>${(upd.referrals || []).length}</b>\n📺 Total Ads Watched: <b>${upd.adsWatched || 0}</b>`,
         { inline_keyboard: [[{ text: '✅ Approve', callback_data: `approve_${reqId}` }, { text: '❌ Reject', callback_data: `reject_${reqId}` }]] }
     );
     res.json({ ok: true, data: await userView(upd) });
@@ -594,17 +596,18 @@ async function resolveWithdraw(reqId, approve) {
         );
         sendMsg(pr.userId, `✅ Your withdrawal of <b>${pr.amount} $SHIBA</b> has been approved and paid!`);
 
-        // Payment channel par automatic post
+        // Payment channel (aur agar set ho to group) par automatic post
         try {
             const wu = await User.findOne({ id: pr.userId }, { username: 1 });
             const uname = wu && wu.username ? wu.username : 'User';
-            await sendMsg(PAYMENT_CHANNEL,
-                `🎉 <b>Withdrawal Successfully Processed!</b> ✅\n\n` +
+            const post =
+                `🎉 <b>New Withdrawal Successfully Processed!</b> ✅\n\n` +
                 `👤 User: ${esc(uname)}\n` +
                 `🆔 User ID: <code>${esc(pr.userId)}</code>\n` +
                 `💰 Amount: <b>${Number(pr.amount).toLocaleString('en-US')} $Shiba</b>\n` +
-                `🏦 Wallet Address:\n\n<code>${esc(pr.address)}</code>\n\n` +
-                `🚀 Start earning free $Shib today!\n@${BOT_USERNAME}`);
+                `🏦 Wallet Address:\n<code>${esc(pr.address)}</code>\n\n` +
+                `🚀 Start earning free $Shib today!\n@${BOT_USERNAME}`;
+            for (const target of POST_TARGETS) await sendMsg(target, post);
         } catch (e) { console.log('Channel post error:', e.message); }
     } else {
         await User.updateOne(
@@ -754,7 +757,9 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
     const q = String(req.query.search || '').trim().slice(0, 64);
     const found = q ? await User.findOne({ $or: [{ id: q }, { username: q.startsWith('@') ? q : '@' + q }] }) : null;
 
-    const reqRows = pending.map(r => `<tr><td>${esc(r.userId)}</td><td><b>${r.amount} $SHIBA</b></td><td><code>${esc(r.address)}</code></td>
+    const pu = await User.find({ id: { $in: pending.map(r => r.userId) } }, { id: 1, referrals: 1, adsWatched: 1 });
+    const pmap = Object.fromEntries(pu.map(x => [x.id, x]));
+    const reqRows = pending.map(r => `<tr><td>${esc(r.userId)}</td><td><b>${r.amount} $SHIBA</b></td><td>👥 ${(pmap[r.userId] && pmap[r.userId].referrals || []).length}<br>📺 ${(pmap[r.userId] && pmap[r.userId].adsWatched) || 0}</td><td><code>${esc(r.address)}</code></td>
 <td><button class="b g" data-act="req" data-do="approve" data-id="${esc(r.reqId)}">Approve</button> <button class="b r" data-act="req" data-do="reject" data-id="${esc(r.reqId)}">Reject</button></td></tr>`).join('');
 
     const userBox = found ? `<div class="box">
@@ -785,7 +790,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;bord
 <div class="st"><small>Users' Balance</small><div>${Math.floor(s.bal)} $SHIBA</div></div>
 <div class="st"><small>Paid Out</small><div>${Math.floor(s.paid)} $SHIBA</div></div>
 <div class="st"><small>Pending Requests</small><div>${pending.length}</div></div></div>
-<div class="card"><h3>⏳ Pending Withdrawal Requests</h3>${pending.length ? `<table><tr><th>User ID</th><th>Amount</th><th>Wallet</th><th>Action</th></tr>${reqRows}</table>` : '<p style="color:#a8a29e;font-size:12px">No pending requests.</p>'}</div>
+<div class="card"><h3>⏳ Pending Withdrawal Requests</h3>${pending.length ? `<table><tr><th>User ID</th><th>Amount</th><th>Refs / Ads</th><th>Wallet</th><th>Action</th></tr>${reqRows}</table>` : '<p style="color:#a8a29e;font-size:12px">No pending requests.</p>'}</div>
 <div class="card"><h3>🔍 Search & Manage User</h3><form method="GET" class="row"><input name="search" placeholder="Telegram ID or @username" value="${esc(q)}"><button class="b">Search</button></form>${userBox}</div>
 <div class="card"><h3>📢 Broadcast</h3><textarea id="bc" rows="3" placeholder="Message to all users..."></textarea><button class="b" style="margin-top:10px;width:100%" data-act="bc">Send Broadcast</button></div>
 <script>
