@@ -111,7 +111,9 @@ const AdSession = mongoose.model('AdSession', new mongoose.Schema({
 
 // ---------- MULTIPLE ACCOUNT DETECTION (1 device = 1 account) ----------
 const DEVICE_LOCK = true;   // false = detection band
-const FP_LOCK = true;       // true = phone ke fingerprint se bhi block. Galat block par admin "Reset Device" use kare.
+// FP_LOCK=false (recommended): sirf deviceId se check. Same model ke alag phones galat block nahi hote.
+// FP_LOCK=true: fingerprint + same IP bhi match hota hai (strict, lekin same WiFi/same model par galat block ka risk).
+const FP_LOCK = false;
 
 const Device = mongoose.model('Device', new mongoose.Schema({
     deviceId: { type: String, required: true, unique: true },
@@ -121,6 +123,13 @@ const Device = mongoose.model('Device', new mongoose.Schema({
     ip: { type: String, default: '' },
     createdAt: { type: Number, default: Date.now },
     lastSeen: { type: Number, default: Date.now }
+}));
+
+// Blocked attempts: admin "Reset Device" se blocked user ko unblock karne ke liye
+const Blocked = mongoose.model('Blocked', new mongoose.Schema({
+    userId: { type: String, required: true, unique: true },
+    deviceId: { type: String, default: '' },
+    at: { type: Number, default: Date.now }
 }));
 
 // IPv6 ke liye pehle 4 groups (/64), IPv4 poora
@@ -136,8 +145,7 @@ async function deviceConflict(userId, deviceId, fp, fp2, ip) {
     if (!deviceId || deviceId.length < 8 || deviceId.length > 100) return 'missing';
 
     const or = [{ deviceId }];
-    if (FP_LOCK && fp) or.push({ fp });
-    if (FP_LOCK && fp2 && ip) or.push({ fp2, ip });
+    if (FP_LOCK && fp && ip) or.push({ fp, ip });
 
     const others = await Device.find({ userId: { $ne: userId }, $or: or }, { createdAt: 1 });
     const mine = await Device.findOne({ deviceId, userId });
@@ -257,6 +265,8 @@ async function auth(req, res, next) {
                 normIp(req.ip)
             );
             if (dev === 'conflict') {
+                const did = String(req.headers['x-device-id'] || '').trim().slice(0, 100);
+                Blocked.updateOne({ userId: id }, { $set: { deviceId: did, at: Date.now() } }, { upsert: true }).catch(() => {});
                 return res.status(403).json({ ok: false, code: 'MULTI_ACCOUNT', error: 'Multiple account detected. Only one account per device is allowed.' });
             }
             if (dev === 'missing') {
@@ -831,8 +841,12 @@ app.post('/admin/ban', checkAdmin, wrap(async (req, res) => {
 }));
 
 app.post('/admin/resetdevice', checkAdmin, wrap(async (req, res) => {
-    const r = await Device.deleteMany({ userId: String(req.body.userId) });
-    res.json({ ok: true, message: `Device lock reset (${r.deletedCount} device removed).` });
+    const uid = String(req.body.userId);
+    let removed = (await Device.deleteMany({ userId: uid })).deletedCount;
+    // Agar ye user blocked tha, to jis account ne is phone ko lock kiya hua tha uska lock bhi hata do
+    const b = await Blocked.findOneAndDelete({ userId: uid });
+    if (b && b.deviceId) removed += (await Device.deleteMany({ deviceId: b.deviceId })).deletedCount;
+    res.json({ ok: true, message: `Device lock reset (${removed} device record removed). User can open the app again.` });
 }));
 
 app.post('/admin/msg', checkAdmin, wrap(async (req, res) => {
