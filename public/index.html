@@ -671,11 +671,9 @@ async function axDevice() {
     if (!id) id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(16).slice(2));
 
     const me = tgUser && tgUser.id ? String(tgUser.id) : null;   // asli Telegram user
-    let conflict = false;
-    if (DEVICE_LOCK && me) {
-        if (owner && owner !== me) conflict = true;   // is phone par pehle doosra account tha
-        else owner = me;
-    }
+    // Block ka faisla ab sirf server karta hai (taake admin "Reset Device" kaam kare)
+    const conflict = false;
+    if (me && !owner) owner = me;
     try { localStorage.setItem('ax_did', id); if (owner) localStorage.setItem('ax_owner', owner); } catch (e) {}
     try { await axIdbSet('did', id); if (owner) await axIdbSet('owner', owner); } catch (e) {}
     return { id: id, fp: axFingerprint(), fp2: axFingerprint2(), conflict: conflict };
