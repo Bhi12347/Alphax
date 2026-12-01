@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>AlphaX - Free $SHIBA Mining</title>
+<title>AlphaX - Tap & Earn $SHIBA</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
@@ -386,6 +386,18 @@ p[style*="94a3b8"]{color:#85747b !important}
 .nav-item.active i{transform:translateY(-1px) scale(1.08);filter:none;color:#fff}
 .nav-item:active{transform:scale(.94)}
 .nav-mining-btn{display:none}
+
+/* ===== TAP & EARN ===== */
+.tap-card{text-align:center;padding:18px 18px 22px}
+.tap-coin{margin:18px auto 14px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#ff8a97 45%,#e3112b 75%,#a30619);display:flex;align-items:center;justify-content:center;font-size:52px;color:#fff;box-shadow:0 10px 0 #7d0414,0 18px 28px rgba(227,17,43,.35),inset 0 -6px 10px rgba(0,0,0,.2);cursor:pointer;user-select:none;touch-action:manipulation;border:4px solid #fff}
+.tap-coin:active{transform:scale(.96);box-shadow:0 6px 0 #7d0414,0 10px 18px rgba(227,17,43,.3)}
+.tap-bar-wrap{height:12px;border-radius:99px;background:#fff4f5;border:1px solid #f6d3d8;overflow:hidden;margin-top:6px}
+.tap-bar{display:block;height:100%;width:0;background:linear-gradient(135deg,#ff4d63,#e3112b);transition:width .3s}
+.tap-msg{font-size:12px;color:#85747b;min-height:16px;margin-top:10px;font-weight:600}
+.tap-floater{position:fixed;pointer-events:none;font-size:16px;font-weight:800;color:#e3112b;z-index:2000000001;animation:tapfloat .8s ease-out forwards;text-shadow:0 1px 0 #fff}
+@keyframes tapfloat{to{transform:translateY(-70px);opacity:0}}
+.tap-btn{display:block;width:100%;margin-top:14px;border:none;border-radius:16px;padding:16px;font-size:14px;font-weight:800;letter-spacing:2px;color:#fff;background:linear-gradient(135deg,#ff4d63,#e3112b 50%,#a80a1f);box-shadow:0 8px 20px rgba(227,17,43,.38),inset 0 2px 0 rgba(255,255,255,.4);cursor:pointer;touch-action:manipulation;transform:none !important}
+.tap-btn:active{transform:scale(.96) !important;box-shadow:0 3px 8px rgba(227,17,43,.35)}
 </style>
 </head>
 <body>
@@ -509,7 +521,7 @@ p[style*="94a3b8"]{color:#85747b !important}
     </div>
 
     <div id="tab-home" class="tab-content active">
-        <div class="eyebrow">$SHIBA FREE MINER</div>
+        <div class="eyebrow">$SHIBA TAP & EARN</div>
         <div class="dash-row">
             <div class="dash-title">Dashboard</div>
             <div class="plan-pill"><i class="dot"></i> Active</div>
@@ -525,20 +537,21 @@ p[style*="94a3b8"]{color:#85747b !important}
         </div>
 
         <div class="stat-grid">
-            <div class="stat"><span>MINING PLAN</span><b>Active</b></div>
-            <div class="stat"><span>DAILY REWARD</span><b>200</b></div>
-            <div class="stat"><span>STATUS</span><b style="color:#8cf0a8;">Active</b></div>
+            <div class="stat"><span>TAP TODAY</span><b id="stat-tap-today">0</b></div>
+            <div class="stat"><span>DAILY CAP</span><b id="stat-tap-cap">500</b></div>
+            <div class="stat"><span>PER TAP</span><b id="stat-tap-reward">0.5</b></div>
         </div>
-        <div class="stat-note">+200 $SHIBA / day (No Investment Required)</div>
+        <div class="stat-note">Tap the coin to earn $SHIBA (max 500 $SHIBA per day)</div>
 
-        <div class="live-card">
-            <div class="live-icon"><i class="fa-solid fa-hammer"></i></div>
-            <div class="live-mid">
-                <div class="live-head">LIVE MINING <span class="active-pill"><i class="dot"></i> Active</span></div>
-                <div class="live-amt"><span id="live-amount">0.0000</span> <small>$SHIBA</small></div>
-                <div class="live-sub" id="live-sub">Loading...</div>
+        <div class="card tap-card">
+            <span class="card-label">TAP & EARN</span>
+            <div style="font-size:12px;font-weight:700;margin-top:8px;">
+                Today: <span id="tap-today">0</span> / <span id="tap-cap">500</span> $SHIBA
             </div>
-            <button class="btn btn-collect" id="claim-btn" onclick="claimFreeMining()">Collect</button>
+            <div class="tap-bar-wrap"><i id="tap-bar" class="tap-bar"></i></div>
+            <div class="tap-coin" id="tap-coin">🐕</div>
+            <div class="tap-msg" id="tap-msg">Tap the coin to start!</div>
+            <button class="tap-btn" id="tap-btn"><i class="fa-solid fa-hand-pointer"></i> TAP</button>
         </div>
     </div>
 
@@ -617,7 +630,7 @@ p[style*="94a3b8"]{color:#85747b !important}
     </div>
 
     <nav class="bottom-nav">
-        <a class="nav-item active" id="nav-home" onclick="switchTab('home')"><i class="fa-solid fa-microchip"></i><span>Core</span></a>
+        <a class="nav-item active" id="nav-home" onclick="switchTab('home')"><i class="fa-solid fa-hand-pointer"></i><span>Tap</span></a>
         <a class="nav-item" id="nav-tasks" onclick="switchTab('tasks')"><i class="fa-solid fa-clipboard-list"></i><span>Tasks</span></a>
         <a class="nav-item" id="nav-ads" onclick="showAdsTab()"><i class="fa-solid fa-circle-play"></i><span>Ads</span></a>
         <a class="nav-item" id="nav-earn" onclick="switchTab('earn')"><i class="fa-solid fa-users"></i><span>Referrals</span></a>
@@ -631,8 +644,6 @@ if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
 
 const API_BASE = 'https://alphax-ip3i.onrender.com';
 const BOT_USERNAME = 'AlphaXEarnTg_bot';
-const COOLDOWN = 24 * 3600 * 1000;
-const DAILY = 200;
 const AD_LINK = 'https://uplcm.com/4/12383384';
 const AD_WATCH_MS = 15 * 1000;
 const initData = (tg && tg.initData) || '';
@@ -707,7 +718,7 @@ function renderAll() {
     renderAds();
     renderReferrals();
     renderHistory();
-    checkMiningTimer();
+    renderTap();
 }
 
 function showToast(m) {
@@ -1063,44 +1074,114 @@ function renderReferrals() {
     ).join('');
 }
 
-async function claimFreeMining() {
-    if (!S || !S.isVerified) { showVerify(); return; }
-    const left = COOLDOWN - (Date.now() + timeOffset - S.lastClaimTime);
-    if (left > 0) {
-        showToast('Next claim in ' + Math.ceil(left / 3600000) + ' hours!');
+/* =====================================================
+   TAP & EARN
+   Coin ya TAP button par tap -> har tap 0.5 $SHIBA (local preview).
+   Taps 1 second ke andar batch hokar server par jaate hain.
+   Server daily cap (500) aur taps/second limit enforce karta hai.
+   ===================================================== */
+const TAP_FALLBACK_REWARD = 0.5;
+const TAP_FALLBACK_CAP = 500;
+let tapPending = 0;        // abhi tak server par nahi bheje gaye taps
+let tapSending = false;
+let tapFlushTimer = null;
+
+function tapReward() { return (S && S.tap && S.tap.reward) || TAP_FALLBACK_REWARD; }
+function tapCap() { return (S && S.tap && S.tap.cap) || TAP_FALLBACK_CAP; }
+
+function renderTap() {
+    if (!S || !S.tap) return;
+    const today = Math.min(S.tap.today || 0, S.tap.cap);
+    document.getElementById('tap-today').innerText = Number(today).toFixed(1);
+    document.getElementById('tap-cap').innerText = S.tap.cap;
+    document.getElementById('stat-tap-today').innerText = Number(today).toFixed(1);
+    document.getElementById('stat-tap-cap').innerText = S.tap.cap;
+    document.getElementById('stat-tap-reward').innerText = S.tap.reward;
+    const pct = Math.min(100, (today / S.tap.cap) * 100);
+    document.getElementById('tap-bar').style.width = pct + '%';
+}
+
+function setTapMsg(t) {
+    const el = document.getElementById('tap-msg');
+    if (el) el.innerText = t;
+}
+
+async function flushTaps() {
+    if (tapSending || tapPending <= 0) return;
+    tapSending = true;
+    const n = Math.min(tapPending, 100);
+    tapPending -= n;
+    const r = await api('/api/tap', { taps: n });
+    tapSending = false;
+    if (r.data) setState(r.data);
+    if (!r.ok) {
+        tapPending = 0;     // daily limit / error par pending taps khatam
+        setTapMsg(r.error || 'Error');
         return;
     }
-    const r = await api('/api/claim');
+    if (tapPending > 0) flushTaps();
+}
+
+function scheduleFlush() {
+    clearTimeout(tapFlushTimer);
+    tapFlushTimer = setTimeout(flushTaps, 1000);
+}
+
+function floatText(x, y, text) {
+    const d = document.createElement('div');
+    d.className = 'tap-floater';
+    d.textContent = text;
+    d.style.left = (x - 14) + 'px';
+    d.style.top = (y - 10) + 'px';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 800);
+}
+
+function onTap(e) {
+    if (!S || !S.isVerified) { showVerify(); return; }
+
+    const today = S.tap ? S.tap.today : 0;
+    const pendingEarn = tapPending * tapReward();
+    if (today + pendingEarn >= tapCap()) {
+        setTapMsg('Daily limit reached. Come back tomorrow!');
+        return;
+    }
+
+    tapPending++;
+    const coin = document.getElementById('tap-coin');
+    coin.classList.remove('spin'); void coin.offsetWidth; coin.classList.add('spin');
+    floatText(e.clientX, e.clientY, '+' + tapReward());
+    if (navigator.vibrate) { try { navigator.vibrate(8); } catch (x) {} }
+
+    // Balance turant dikhao (server ka jawab aane se pehle)
+    document.getElementById('main-balance').innerText =
+        (S.balance + tapReward() * tapPending).toFixed(4);
+    setTapMsg('+' + tapReward() + ' $SHIBA');
+
+    scheduleFlush();
+}
+
+document.getElementById('tap-coin').addEventListener('pointerdown', onTap);
+document.getElementById('tap-btn').addEventListener('pointerdown', onTap);
+
+async function handleTask(id, link) {
+    if (!S || !S.isVerified) { showVerify(); return; }
+    if (S.tasks[id]) return;
+    if (busy) return;
+
+    if (taskState[id] !== 'CHECK') {
+        openLink(link);
+        taskState[id] = 'CHECK';
+        updateTaskButtons();
+        return;
+    }
+    busy = true;
+    const r = await api('/api/task', { taskId: id });
+    busy = false;
     if (!r.ok) { showToast(r.error || 'Error'); return; }
     setState(r.data);
-    showToast('+' + DAILY + ' $SHIBA claimed!');
+    showToast('+300 $SHIBA claimed!');
 }
-
-function checkMiningTimer() {
-    if (!S) return;
-    const btn = document.getElementById('claim-btn');
-    const amt = document.getElementById('live-amount');
-    const sub = document.getElementById('live-sub');
-    const elapsed = Date.now() + timeOffset - S.lastClaimTime;
-
-    if (elapsed >= COOLDOWN) {
-        amt.innerText = DAILY.toFixed(4);
-        sub.innerText = 'Ready to collect';
-        btn.innerText = 'Collect';
-        btn.className = 'btn btn-collect';
-    } else {
-        amt.innerText = (DAILY * elapsed / COOLDOWN).toFixed(4);
-        const left = COOLDOWN - elapsed;
-        const p = n => String(n).padStart(2, '0');
-        sub.innerText = 'Next collect in ' +
-            p(Math.floor(left / 3600000)) + ':' +
-            p(Math.floor(left % 3600000 / 60000)) + ':' +
-            p(Math.floor(left % 60000 / 1000));
-        btn.innerText = 'Mining';
-        btn.className = 'btn btn-collect btn-disabled';
-    }
-}
-setInterval(checkMiningTimer, 1000);
 
 // Task buttons:
 //  tg2 : Start -> Check -> Claimed
@@ -1132,26 +1213,6 @@ function updateTaskButtons() {
         b.style.padding = '8px 18px';
         b.style.fontSize = '11px';
     });
-}
-
-// Telegram Channel 2: Start -> join -> Check (server verify)
-async function handleTask(id, link) {
-    if (!S || !S.isVerified) { showVerify(); return; }
-    if (S.tasks[id]) return;
-    if (busy) return;
-
-    if (taskState[id] !== 'CHECK') {
-        openLink(link);
-        taskState[id] = 'CHECK';
-        updateTaskButtons();
-        return;
-    }
-    busy = true;
-    const r = await api('/api/task', { taskId: id });
-    busy = false;
-    if (!r.ok) { showToast(r.error || 'Error'); return; }
-    setState(r.data);
-    showToast('+300 $SHIBA claimed!');
 }
 
 // YouTube: Open -> (subscribe, wapas aao) -> Submit -> Claim
@@ -1207,8 +1268,6 @@ async function handleYT(id, link) {
 
 /* =====================================================
    ADS  (unlimited, +100 $SHIBA per ad, 15 second watch lazmi)
-   Open -> ad link khulta hai -> 15 sec dekho -> wapas aa kar Claim
-   Jaldi wapas aaye to claim nahi hoga, dobara Open karna padega.
    ===================================================== */
 function taskSub(which) {
     $id('task-social').style.display = which === 'social' ? 'block' : 'none';
@@ -1218,8 +1277,8 @@ function taskSub(which) {
     if (which === 'ads') renderAds();
 }
 
-let adsCount = 10;      // kitne ad cards dikh rahe hain (scroll par barhte hain)
-let adHidden = false;   // ad kholne ke baad app background mein gayi?
+let adsCount = 10;
+let adHidden = false;
 
 function renderAds() {
     const box = $id('ads-list');
@@ -1257,7 +1316,6 @@ async function handleAd(n) {
     if (!S || !S.isVerified) { showVerify(); return; }
     if (busy) return;
 
-    // Is ad ka session chal raha hai -> Claim
     if (S.ad && S.ad.adNo === n) {
         const left = AD_WATCH_MS - (Date.now() + timeOffset - S.ad.startedAt);
         if (left > 0) { showToast('Please watch the ad fully. ' + Math.ceil(left / 1000) + 's remaining.'); return; }
@@ -1274,7 +1332,6 @@ async function handleAd(n) {
         return;
     }
 
-    // Open: session start + ad link
     busy = true;
     const r = await api('/api/ad/start', { adNo: n });
     busy = false;
@@ -1284,7 +1341,6 @@ async function handleAd(n) {
     openLink(AD_LINK);
 }
 
-// Ad se 15 second se pehle wapas aaye -> cancel, dobara Open karna hoga
 document.addEventListener('visibilitychange', () => {
     if (!S || !S.ad) return;
     if (document.hidden) { adHidden = true; return; }
@@ -1297,7 +1353,6 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
-// Infinite scroll: neeche pahunchte hi 10 aur ads
 (function () {
     const s = $id('ads-sentinel');
     if (!s || !('IntersectionObserver' in window)) return;
@@ -1351,7 +1406,6 @@ function switchTab(t) {
     document.getElementById('nav-' + t).classList.add('active');
 }
 
-// Wallet save nahi hota: har withdraw par koi bhi BEP-20 address daal sakte hain
 async function requestWithdraw() {
     if (!S || !S.isVerified) { showVerify(); return; }
     const addr = document.getElementById('withdraw-address').value.trim();
@@ -1372,7 +1426,7 @@ async function requestWithdraw() {
 /* ===== 3D click + tilt effects (design only, no bot logic) ===== */
 (function () {
     document.addEventListener('pointerdown', function (e) {
-        const b = e.target.closest && e.target.closest('.btn,.nav-mining-btn,.task-pill,.max-btn,.trx-copy-btn');
+        const b = e.target.closest && e.target.closest('.btn,.task-pill,.max-btn,.trx-copy-btn');
         if (!b) return;
         for (let i = 0; i < 8; i++) {
             const d = document.createElement('i');
@@ -1384,8 +1438,6 @@ async function requestWithdraw() {
             document.body.appendChild(d);
             setTimeout(function () { d.remove(); }, 700);
         }
-        const c = e.target.closest('.nav-mining-btn');
-        if (c) { c.classList.remove('spin'); void c.offsetWidth; c.classList.add('spin'); }
         if (navigator.vibrate) { try { navigator.vibrate(15); } catch (x) {} }
     });
     const TC = '.balance-card,.live-card,.card,.stat,.lvl-card,.user-profile-header';
@@ -1402,4 +1454,4 @@ async function requestWithdraw() {
 })();
 </script>
 </body>
-</html>
+  </html>
