@@ -25,21 +25,23 @@ const WEBHOOK_SECRET = crypto.createHash('sha256').update('wh' + BOT_TOKEN).dige
 const WELCOME_BONUS = 100;   // 🎁 Bonus (pehli baar verify hone par)
 const REF_BONUS = 500;       // 👥 Referrals
 const TASK_REWARD = 300;     // ✅ Tasks (per task)
-const DAILY = 200;           // ⛏️ Mining
 const AD_REWARD = 100;       // 📺 Per ad
+
+// ---------- TAP & EARN ----------
+const TAP_REWARD = 0.5;        // 1 tap = 0.5 $SHIBA
+const TAP_DAILY_CAP = 500;     // ek din ki max earning ($SHIBA)
+const TAP_MAX_TPS = 12;        // insani limit: taps / second
 
 const MIN_WITHDRAW = 5000;
 const REQ_REFS = 4;          // withdraw ke liye kam az kam referrals
 const REQ_ADS = 4;           // withdraw ke liye kam az kam ads
 const AD_WATCH_MS = 15 * 1000; // ad kam az kam 15 second dekhna lazmi
-const COOLDOWN = 24 * 60 * 60 * 1000;
 const BOT_USERNAME = 'AlphaXEarnTg_bot';
 const PAYMENT_CHANNEL = '@paymentchanneluta'; // bot is channel ka admin hona chahiye
 // Group par bhi bhejna ho to Render env mein PAYMENT_GROUP_ID daalein (e.g. -1001234567890 ya @groupusername)
 const POST_TARGETS = [PAYMENT_CHANNEL, process.env.PAYMENT_GROUP_ID].filter(Boolean);
 
 // YouTube: Submit ke kitni der baad Claim allowed hoga (instant click abuse rokne ke liye).
-// 0 kar do agar delay nahi chahiye.
 const YT_CLAIM_DELAY = 10 * 1000;
 
 // Verification ke liye channels (app khulne par dono join hone zaroori)
@@ -55,7 +57,7 @@ const TASK_CHANNEL = { id: '@cryptotech16', name: 'Telegram Channel 2' };
 const YT_TASKS = ['yt1', 'yt2'];
 
 const WELCOME_TEXT = '🔥 <b>Welcome to AlphaX!</b>\n\n' +
-    '⛏️ Claim your Free Rewards every 24 hours.\n\n' +
+    '👆 Tap & Earn: tap the coin and collect $SHIBA every day.\n\n' +
     '🎁 Complete tasks, watch ads and invite friends to earn extra rewards.\n\n' +
     '💰 Earn more by staying active and completing daily activities.\n\n' +
     '👇 Join our official channels and then open the bot to get started!\n\n' +
@@ -69,11 +71,14 @@ const User = mongoose.model('User', new mongoose.Schema({
     id: { type: String, required: true, unique: true },
     username: { type: String, default: 'User' },
     balance: { type: Number, default: 0 },
-    lastClaimTime: { type: Number, default: 0 },
     isVerified: { type: Boolean, default: false },
     isBanned: { type: Boolean, default: false },
     welcomeGiven: { type: Boolean, default: false },
     adsWatched: { type: Number, default: 0 },
+    // Tap & Earn (UTC din ke hisaab se reset)
+    tapDay: { type: String, default: '' },
+    tapToday: { type: Number, default: 0 },
+    tapLastAt: { type: Number, default: 0 },
     tasks: {
         tg2: { type: Boolean, default: false },
         yt1: { type: Boolean, default: false },
@@ -96,15 +101,13 @@ const PendingRequest = mongoose.model('PendingRequest', new mongoose.Schema({
 }));
 
 // YouTube pending claim: userId unique => ek user ka ek waqt mein sirf ek pending claim.
-// Submit par banta hai, Claim par delete hota hai.
 const PendingClaim = mongoose.model('PendingClaim', new mongoose.Schema({
     userId: { type: String, required: true, unique: true },
     task: { type: String, required: true },
     createdAt: { type: Number, default: Date.now }
 }));
 
-// Ad session: Open dabane par banta hai (server time note hota hai),
-// Claim par check hota hai ke 15 second guzar chuke hain.
+// Ad session: Open dabane par banta hai, Claim par check hota hai ke 15 second guzar chuke hain.
 const AdSession = mongoose.model('AdSession', new mongoose.Schema({
     userId: { type: String, required: true, unique: true },
     adNo: { type: Number, default: 1 },
@@ -112,16 +115,15 @@ const AdSession = mongoose.model('AdSession', new mongoose.Schema({
 }));
 
 // ---------- MULTIPLE ACCOUNT DETECTION (1 device = 1 account) ----------
-const DEVICE_LOCK = true;   // false = detection band
+const DEVICE_LOCK = true;
 // FP_LOCK=false (recommended): sirf deviceId se check. Same model ke alag phones galat block nahi hote.
-// FP_LOCK=true: fingerprint + same IP bhi match hota hai (strict, lekin same WiFi/same model par galat block ka risk).
 const FP_LOCK = false;
 
 const Device = mongoose.model('Device', new mongoose.Schema({
     deviceId: { type: String, required: true, unique: true },
     userId: { type: String, required: true, index: true },
-    fp: { type: String, default: '', index: true },    // strict fingerprint (hardware + canvas)
-    fp2: { type: String, default: '', index: true },   // hardware-only fingerprint
+    fp: { type: String, default: '', index: true },
+    fp2: { type: String, default: '', index: true },
     ip: { type: String, default: '' },
     createdAt: { type: Number, default: Date.now },
     lastSeen: { type: Number, default: Date.now }
@@ -176,6 +178,21 @@ const wrap = fn => (req, res, next) => fn(req, res, next).catch(e => {
     res.status(500).json({ ok: false, error: 'Server error' });
 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const utcDay = (ms = Date.now()) => new Date(ms).toISOString().slice(0, 10);
+const toMicroless = x => Math.round(Number(x) * 100) / 100;   // 2 decimal tak
+
+// Ek user ke tap requests ek ke baad ek chalte hain (double-credit / race se bachao)
+const locks = new Map();
+async function withLock(key, fn) {
+    const prev = locks.get(key) || Promise.resolve();
+    let release;
+    const cur = new Promise(r => { release = r; });
+    const chain = prev.then(() => cur);
+    locks.set(key, chain);
+    await prev;
+    try { return await fn(); }
+    finally { release(); if (locks.get(key) === chain) locks.delete(key); }
+}
 
 async function tg(method, body) {
     try {
@@ -217,7 +234,7 @@ async function checkVerifyChannels(userId) {
     return { ok: missing.length === 0, missing };
 }
 
-// Telegram security check (YouTube / Ads par use hota hai)
+// Telegram security check (YouTube / Ads / Tap par use hota hai)
 async function telegramGuard(user) {
     if (!user.isVerified) return 'Please verify channels first.';
     const c = await checkVerifyChannels(user.id);
@@ -284,16 +301,25 @@ async function auth(req, res, next) {
     }
 }
 
+// Aaj ka tap total (naya UTC din = reset)
+function tapTodayOf(u) {
+    return u.tapDay === utcDay() ? (Number(u.tapToday) || 0) : 0;
+}
+
 // proof: YouTube pending claim | ad: pending ad session
 function publicUser(u, pending, adSession) {
     return {
         id: u.id,
         username: u.username,
         balance: u.balance,
-        lastClaimTime: u.lastClaimTime,
         serverTime: Date.now(),
         isVerified: u.isVerified,
         adsWatched: u.adsWatched || 0,
+        tap: {
+            today: tapTodayOf(u),
+            cap: TAP_DAILY_CAP,
+            reward: TAP_REWARD
+        },
         tasks: {
             tg2: !!(u.tasks && u.tasks.tg2),
             yt1: !!(u.tasks && u.tasks.yt1),
@@ -328,7 +354,7 @@ app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (req, res) => res.send('OK'));
-app.get('/api/ping', (req, res) => res.json({ ok: true, version: 'v8' }));
+app.get('/api/ping', (req, res) => res.json({ ok: true, version: 'v9-tap' }));
 
 // ---------- USER API ----------
 
@@ -377,24 +403,52 @@ app.post('/api/verify', auth, wrap(async (req, res) => {
     res.json({ ok: true, bonus, data: await userView(fresh) });
 }));
 
-app.post('/api/claim', auth, wrap(async (req, res) => {
-    if (!req.user.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
+// ---------- TAP & EARN ----------
+// Client taps ka batch bhejta hai: { taps: n }. Server daily cap aur taps/second limit enforce karta hai.
+app.post('/api/tap', auth, wrap(async (req, res) => {
+    const u = req.user;
+    if (!u.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
 
-    const c = await checkVerifyChannels(req.user.id);
-    if (c.error) return res.json({ ok: false, error: 'Could not verify right now, please try again shortly' });
-    if (!c.ok) {
-        await User.updateOne({ id: req.user.id }, { isVerified: false });
-        return res.json({ ok: false, error: 'Must join all channels and tap Check again.' });
+    const guard = await telegramGuard(u);
+    if (guard) return res.json({ ok: false, error: guard });
+
+    const taps = Math.floor(Number(req.body.taps));
+    if (!Number.isFinite(taps) || taps < 1 || taps > 100) return res.json({ ok: false, error: 'Invalid request' });
+
+    const r = await withLock('tap:' + u.id, async () => {
+        const now = Date.now();
+        const fresh = await User.findOne({ id: u.id });
+        const todayTotal = tapTodayOf(fresh);
+
+        if (todayTotal >= TAP_DAILY_CAP) {
+            return { error: 'Daily limit reached. Come back tomorrow!', u: fresh };
+        }
+
+        // Insani raftaar: pichle batch ke baad jitne seconds guzre, utne hi taps allow
+        const elapsed = Math.min(now - (fresh.tapLastAt || 0), 10000);
+        const allowed = Math.floor(elapsed / 1000 * TAP_MAX_TPS) + 3;
+        const countTaps = Math.min(taps, allowed);
+        if (countTaps <= 0) return { error: 'Too fast, slow down.', u: fresh };
+
+        // Daily cap ke andar hi credit
+        const remaining = TAP_DAILY_CAP - todayTotal;
+        const earn = toMicroless(Math.min(countTaps * TAP_REWARD, remaining));
+
+        const upd = await User.findOneAndUpdate(
+            { id: u.id },
+            {
+                $set: { tapDay: utcDay(now), tapToday: toMicroless(todayTotal + earn), tapLastAt: now },
+                $inc: { balance: earn }
+            },
+            { new: true }
+        );
+        return { u: upd };
+    });
+
+    if (r.error) {
+        return res.json({ ok: false, error: r.error, data: await userView(r.u) });
     }
-
-    const now = Date.now();
-    const u = await User.findOneAndUpdate(
-        { id: req.user.id, lastClaimTime: { $lte: now - COOLDOWN } },
-        { $inc: { balance: DAILY }, $set: { lastClaimTime: now } },
-        { new: true }
-    );
-    if (!u) return res.json({ ok: false, error: 'Not ready yet. Come back later.' });
-    res.json({ ok: true, data: await userView(u) });
+    res.json({ ok: true, data: await userView(r.u) });
 }));
 
 // Telegram Channel 2 task: membership server check karta hai
@@ -537,7 +591,7 @@ app.post('/api/withdraw', auth, wrap(async (req, res) => {
     if (!/^0x[a-fA-F0-9]{40}$/.test(address)) return res.json({ ok: false, error: 'Invalid BEP-20 wallet address!' });
     if (!Number.isFinite(amt) || amt < MIN_WITHDRAW) return res.json({ ok: false, error: `Minimum withdrawal is ${MIN_WITHDRAW} $SHIBA!` });
 
-    // Requirement: 4 referrals + 4 ads (sirf withdraw karte waqt dikhegi)
+    // Requirement: 4 referrals + 4 ads
     const refs = (u.referrals || []).length;
     const ads = u.adsWatched || 0;
     if (refs < REQ_REFS || ads < REQ_ADS) {
@@ -765,7 +819,7 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
     const userBox = found ? `<div class="box">
 <p>👤 <b>${esc(found.username)}</b> | ID: <code>${esc(found.id)}</code></p>
 <p>💰 Balance: <b>${found.balance} $SHIBA</b> | 📤 Total Withdrawn: <b>${found.totalWithdrawn}</b></p>
-<p>📺 Ads Watched: <b>${found.adsWatched || 0}</b> | 👥 Total Referrals: <b>${found.referrals.length}</b></p>
+<p>📺 Ads Watched: <b>${found.adsWatched || 0}</b> | 👥 Total Referrals: <b>${found.referrals.length}</b> | 👆 Tap today: <b>${tapTodayOf(found)} / ${TAP_DAILY_CAP}</b></p>
 <p>✅ Verified: ${found.isVerified ? 'Yes' : 'No'} | 🚫 Banned: ${found.isBanned ? 'Yes' : 'No'} | Referred by: ${esc(found.referredBy || 'Direct')}</p>
 <div class="row"><input type="number" id="amt" placeholder="Amount">
 <button class="b g" data-act="bal" data-do="add" data-uid="${esc(found.id)}">+ Add</button>
