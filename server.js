@@ -354,7 +354,7 @@ app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (req, res) => res.send('OK'));
-app.get('/api/ping', (req, res) => res.json({ ok: true, version: 'v9-tap' }));
+app.get('/api/ping', (req, res) => res.json({ ok: true, version: 'v10-ref-fix' }));
 
 // ---------- USER API ----------
 
@@ -392,9 +392,15 @@ app.post('/api/verify', auth, wrap(async (req, res) => {
             { refCredited: true }
         );
         if (claimed) {
+            // Referrer ko +REF_BONUS balance aur list mein sabse upar nayi entry (bonus = REF_BONUS)
             const ref = await User.findOneAndUpdate({ id: u.referredBy }, {
                 $inc: { balance: REF_BONUS },
-                $push: { referrals: { id: u.id, date: new Date().toISOString(), bonus: REF_BONUS } }
+                $push: {
+                    referrals: {
+                        $each: [{ id: u.id, date: new Date().toISOString(), bonus: REF_BONUS }],
+                        $position: 0
+                    }
+                }
             });
             if (ref) sendMsg(ref.id, `🎁 <b>New referral joined!</b>\nUser ID: <code>${esc(u.id)}</code>\n+${REF_BONUS} $SHIBA added to your balance.`);
         }
