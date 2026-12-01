@@ -23,7 +23,7 @@ const WEBHOOK_SECRET = crypto.createHash('sha256').update('wh' + BOT_TOKEN).dige
 
 // ---------- REWARDS ----------
 const WELCOME_BONUS = 100;   // 🎁 Bonus (pehli baar verify hone par)
-const REF_BONUS = 500;       // 👥 Referrals
+const REF_BONUS = 1000;      // 👥 Referrals
 const TASK_REWARD = 300;     // ✅ Tasks (per task)
 const AD_REWARD = 100;       // 📺 Per ad
 
