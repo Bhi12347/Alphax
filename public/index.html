@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>AlphaX - Tap & Earn $SHIBA</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://libtl.com/sdk.js" data-zone="12395972" data-sdk="show_12395972"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
 <style>
@@ -589,9 +590,9 @@ p[style*="94a3b8"]{color:#85747b !important}
 
     <div id="tab-earn" class="tab-content">
         <div class="title-header"><i class="fa-solid fa-users" style="color:#f5c542;"></i> Referrals</div>
-        <p style="font-size:12px;color:#94a3b8;margin:-8px 0 14px;text-align:left;">Invite friends and earn <b style="color:#f5c542;">500 $SHIBA</b> for every friend who joins and verifies!</p>
+        <p style="font-size:12px;color:#94a3b8;margin:-8px 0 14px;text-align:left;">Invite friends and earn <b style="color:#f5c542;">1000 $SHIBA</b> for every friend who joins and verifies!</p>
 
-        <div class="lvl-card"><span>LEVEL 1</span><b>500 $SHIBA</b><em>Direct Friends</em></div>
+        <div class="lvl-card"><span>LEVEL 1</span><b>1000 $SHIBA</b><em>Direct Friends</em></div>
 
         <div class="card">
             <span class="card-label">YOUR EXCLUSIVE REFERRAL LINK</span>
@@ -1279,6 +1280,7 @@ function taskSub(which) {
 
 let adsCount = 10;
 let adHidden = false;
+let adExternal = false;   // true = backup link (browser) khula, tab visibility check chalega
 
 function renderAds() {
     const box = $id('ads-list');
@@ -1312,6 +1314,23 @@ function tickAds() {
 }
 setInterval(tickAds, 1000);
 
+// Ad SDK: odd ad = Rewarded Interstitial, even ad = Rewarded Popup. Error aaye to backup link khulega.
+function showAd(n) {
+    adExternal = false;
+    if (typeof show_12395972 !== 'function') {
+        adExternal = true;
+        adHidden = false;
+        openLink(AD_LINK);
+        return;
+    }
+    let p;
+    try { p = (n % 2 === 1) ? show_12395972() : show_12395972('pop'); }
+    catch (e) { p = Promise.reject(e); }
+    Promise.resolve(p)
+        .then(() => showToast('Ad finished! Wait for the timer, then tap Claim.'))
+        .catch(() => { adExternal = true; adHidden = false; openLink(AD_LINK); });
+}
+
 async function handleAd(n) {
     if (!S || !S.isVerified) { showVerify(); return; }
     if (busy) return;
@@ -1338,11 +1357,11 @@ async function handleAd(n) {
     if (!r.ok) { showToast(r.error || 'Error'); return; }
     setState(r.data);
     adHidden = false;
-    openLink(AD_LINK);
+    showAd(n);
 }
 
 document.addEventListener('visibilitychange', () => {
-    if (!S || !S.ad) return;
+    if (!S || !S.ad || !adExternal) return;
     if (document.hidden) { adHidden = true; return; }
     if (!adHidden) return;
     adHidden = false;
@@ -1452,6 +1471,16 @@ async function requestWithdraw() {
     ['pointermove', 'pointerdown'].forEach(function (k) { document.addEventListener(k, tiltEl); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (k) { document.addEventListener(k, untilt); });
 })();
+
+/* ===== In-App Interstitial (auto ads: 2 ads / 6 min, 30s gap, 5s delay) ===== */
+try {
+    if (typeof show_12395972 === 'function') {
+        show_12395972({
+            type: 'inApp',
+            inAppSettings: { frequency: 2, capping: 0.1, interval: 30, timeout: 5, everyPage: false }
+        });
+    }
+} catch (e) {}
 </script>
 </body>
-  </html>
+</html>
