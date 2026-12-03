@@ -26,6 +26,8 @@ const WELCOME_BONUS = 100;   // 🎁 Bonus (pehli baar verify hone par)
 const REF_BONUS = 1000;      // 👥 Referrals
 const TASK_REWARD = 300;     // ✅ Tasks (per task)
 const AD_REWARD = 100;       // 📺 Per ad
+const AD_DAILY_LIMIT = 0;    // 0 = unlimited ads
+const REF_NEED_ADS = 3;      // referral tab count ho jab naya user itne ads dekhe (0 = verify par hi)
 
 // ---------- TAP & EARN ----------
 const TAP_REWARD = 0.5;        // 1 tap = 0.5 $SHIBA
@@ -75,6 +77,8 @@ const User = mongoose.model('User', new mongoose.Schema({
     isBanned: { type: Boolean, default: false },
     welcomeGiven: { type: Boolean, default: false },
     adsWatched: { type: Number, default: 0 },
+    adDay: { type: String, default: '' },
+    adToday: { type: Number, default: 0 },
     // Tap & Earn (UTC din ke hisaab se reset)
     tapDay: { type: String, default: '' },
     tapToday: { type: Number, default: 0 },
@@ -212,22 +216,32 @@ async function tg(method, body) {
 const sendMsg = (chat_id, text, reply_markup, html = true) =>
     tg('sendMessage', { chat_id, text, reply_markup, ...(html ? { parse_mode: 'HTML' } : {}) });
 
+// "member hai" wala jawab 3 minute yaad rakho (har tap par Telegram call na ho)
+const memberCache = new Map();
+const MEMBER_CACHE_MS = 3 * 60 * 1000;
+
 // true = member, false = not member, null = Telegram error
-async function isMember(channel, userId) {
+async function isMember(channel, userId, noCache = false) {
+    const key = channel + ':' + userId;
+    if (!noCache && memberCache.get(key) > Date.now()) return true;
     const r = await tg('getChatMember', { chat_id: channel, user_id: Number(userId) });
     if (!r.ok) {
         console.log('getChatMember failed for', channel, r.description || '');
         return null;
     }
     const s = r.result.status;
-    return ['member', 'administrator', 'creator'].includes(s) || (s === 'restricted' && r.result.is_member === true);
+    const ok = ['member', 'administrator', 'creator'].includes(s) || (s === 'restricted' && r.result.is_member === true);
+    if (memberCache.size > 50000) memberCache.clear();
+    if (ok) memberCache.set(key, Date.now() + MEMBER_CACHE_MS);
+    else memberCache.delete(key);
+    return ok;
 }
 
 // Verification: dono channels check. returns { ok, missing } ya { error }
-async function checkVerifyChannels(userId) {
+async function checkVerifyChannels(userId, noCache = false) {
     const missing = [];
     for (const ch of VERIFY_CHANNELS) {
-        const m = await isMember(ch.id, userId);
+        const m = await isMember(ch.id, userId, noCache);
         if (m === null) return { error: 'Channel check failed' };
         if (!m) missing.push(ch.name);
     }
@@ -235,9 +249,9 @@ async function checkVerifyChannels(userId) {
 }
 
 // Telegram security check (YouTube / Ads / Tap par use hota hai)
-async function telegramGuard(user) {
+async function telegramGuard(user, noCache = false) {
     if (!user.isVerified) return 'Please verify channels first.';
-    const c = await checkVerifyChannels(user.id);
+    const c = await checkVerifyChannels(user.id, noCache);
     if (c.error) return 'Could not verify right now, please try again shortly';
     if (!c.ok) {
         await User.updateOne({ id: user.id }, { isVerified: false });
@@ -306,6 +320,30 @@ function tapTodayOf(u) {
     return u.tapDay === utcDay() ? (Number(u.tapToday) || 0) : 0;
 }
 
+// Aaj ke ads (naya UTC din = reset)
+function adTodayOf(u) {
+    return u.adDay === utcDay() ? (Number(u.adToday) || 0) : 0;
+}
+
+// Referrer ko reward: sirf ek baar, jab naya user verified ho aur REF_NEED_ADS ads dekh chuka ho
+async function creditReferral(userId) {
+    const claimed = await User.findOneAndUpdate(
+        { id: userId, isVerified: true, referredBy: { $ne: null }, refCredited: false, adsWatched: { $gte: REF_NEED_ADS } },
+        { refCredited: true }
+    );
+    if (!claimed) return;
+    const ref = await User.findOneAndUpdate({ id: claimed.referredBy }, {
+        $inc: { balance: REF_BONUS },
+        $push: {
+            referrals: {
+                $each: [{ id: userId, date: new Date().toISOString(), bonus: REF_BONUS }],
+                $position: 0
+            }
+        }
+    });
+    if (ref) sendMsg(ref.id, `🎁 <b>New referral joined!</b>\nUser ID: <code>${esc(userId)}</code>\n+${REF_BONUS} $SHIBA added to your balance.`);
+}
+
 // proof: YouTube pending claim | ad: pending ad session
 function publicUser(u, pending, adSession) {
     return {
@@ -315,6 +353,8 @@ function publicUser(u, pending, adSession) {
         serverTime: Date.now(),
         isVerified: u.isVerified,
         adsWatched: u.adsWatched || 0,
+        dailyAds: AD_DAILY_LIMIT ? { today: adTodayOf(u), limit: AD_DAILY_LIMIT } : null,
+        refNeedAds: REF_NEED_ADS,
         tap: {
             today: tapTodayOf(u),
             cap: TAP_DAILY_CAP,
@@ -354,7 +394,7 @@ app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (req, res) => res.send('OK'));
-app.get('/api/ping', (req, res) => res.json({ ok: true, version: 'v10-ref-fix' }));
+app.get('/api/ping', (req, res) => res.json({ ok: true, version: 'v13-ref-security' }));
 
 // ---------- USER API ----------
 
@@ -386,25 +426,7 @@ app.post('/api/verify', auth, wrap(async (req, res) => {
     );
     if (wb) bonus = WELCOME_BONUS;
 
-    if (u.referredBy && !u.refCredited) {
-        const claimed = await User.findOneAndUpdate(
-            { id: u.id, refCredited: false },
-            { refCredited: true }
-        );
-        if (claimed) {
-            // Referrer ko +REF_BONUS balance aur list mein sabse upar nayi entry (bonus = REF_BONUS)
-            const ref = await User.findOneAndUpdate({ id: u.referredBy }, {
-                $inc: { balance: REF_BONUS },
-                $push: {
-                    referrals: {
-                        $each: [{ id: u.id, date: new Date().toISOString(), bonus: REF_BONUS }],
-                        $position: 0
-                    }
-                }
-            });
-            if (ref) sendMsg(ref.id, `🎁 <b>New referral joined!</b>\nUser ID: <code>${esc(u.id)}</code>\n+${REF_BONUS} $SHIBA added to your balance.`);
-        }
-    }
+    await creditReferral(u.id);
     const fresh = await User.findOne({ id: u.id });
     res.json({ ok: true, bonus, data: await userView(fresh) });
 }));
@@ -545,6 +567,9 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
     const u = req.user;
     const guard = await telegramGuard(u);
     if (guard) return res.json({ ok: false, error: guard });
+    if (AD_DAILY_LIMIT && adTodayOf(u) >= AD_DAILY_LIMIT) {
+        return res.json({ ok: false, error: 'Daily ad limit reached. Come back tomorrow!', data: await userView(u) });
+    }
 
     const adNo = Math.max(1, Math.min(1e9, Math.floor(Number(req.body.adNo)) || 1));
     await AdSession.findOneAndUpdate(
@@ -572,11 +597,20 @@ app.post('/api/ad/claim', auth, wrap(async (req, res) => {
     const del = await AdSession.findOneAndDelete({ userId: u.id, startedAt: s.startedAt });
     if (!del) return res.json({ ok: false, error: 'Please open the ad first.' });
 
-    const done = await User.findOneAndUpdate(
-        { id: u.id },
-        { $inc: { balance: AD_REWARD, adsWatched: 1 } },
-        { new: true }
-    );
+    const done = await withLock('ad:' + u.id, async () => {
+        const fresh = await User.findOne({ id: u.id });
+        const today = adTodayOf(fresh);
+        if (AD_DAILY_LIMIT && today >= AD_DAILY_LIMIT) return null;
+        return User.findOneAndUpdate(
+            { id: u.id },
+            { $set: { adDay: utcDay(), adToday: today + 1 }, $inc: { balance: AD_REWARD, adsWatched: 1 } },
+            { new: true }
+        );
+    });
+    if (!done) return res.json({ ok: false, error: 'Daily ad limit reached. Come back tomorrow!' });
+
+    // Reward ho chuka hai: referral mein masla aaye to bhi claim fail na ho
+    await creditReferral(u.id).catch(e => console.log('Referral error:', e.message));
     res.json({ ok: true, data: await userView(done) });
 }));
 
@@ -596,6 +630,10 @@ app.post('/api/withdraw', auth, wrap(async (req, res) => {
     if (!u.isVerified) return res.json({ ok: false, error: 'Please verify channels first.' });
     if (!/^0x[a-fA-F0-9]{40}$/.test(address)) return res.json({ ok: false, error: 'Invalid BEP-20 wallet address!' });
     if (!Number.isFinite(amt) || amt < MIN_WITHDRAW) return res.json({ ok: false, error: `Minimum withdrawal is ${MIN_WITHDRAW} $SHIBA!` });
+
+    // Withdraw se pehle channels dobara check (cache ke baghair)
+    const guard = await telegramGuard(u, true);
+    if (guard) return res.json({ ok: false, error: guard });
 
     // Requirement: 4 referrals + 4 ads
     const refs = (u.referrals || []).length;
@@ -635,7 +673,7 @@ app.post('/api/withdraw', auth, wrap(async (req, res) => {
     }
 
     sendMsg(ADMIN_ID,
-        `📤 <b>New Withdraw Request</b>\n\n👤 User ID: <code>${esc(u.id)}</code>\n💰 Amount: <b>${amt} $SHIBA</b>\n🏦 Address: <code>${esc(address)}</code>\n\n👥 Total Referrals: <b>${(upd.referrals || []).length}</b>\n📺 Total Ads Watched: <b>${upd.adsWatched || 0}</b>`,
+        `📤 <b>New Withdraw Request</b>\n\n👤 User ID: <code>${esc(u.id)}</code>\n💰 Amount: <b>${amt} $SHIBA</b>\n🏦 Address: <code>${esc(address)}</code>\n\n👥 Total Referrals: <b>${(upd.referrals || []).length}</b>\n📺 Total Ads Watched: <b>${upd.adsWatched || 0}</b>\n📅 Ads Today: <b>${adTodayOf(upd)}</b>`,
         { inline_keyboard: [[{ text: '✅ Approve', callback_data: `approve_${reqId}` }, { text: '❌ Reject', callback_data: `reject_${reqId}` }]] }
     );
     res.json({ ok: true, data: await userView(upd) });
@@ -647,13 +685,18 @@ async function resolveWithdraw(reqId, approve) {
     const pr = await PendingRequest.findOneAndDelete({ reqId: String(reqId) });
     if (!pr) return { ok: false, message: 'Request already handled / not found' };
 
-    const af = { arrayFilters: [{ 'w.id': reqId }] };
+    const af = { arrayFilters: [{ 'w.id': pr.reqId }] };
+    // Sirf wahi request jiska balance waqai kata tha
+    const match = { id: pr.userId, withdrawals: { $elemMatch: { id: pr.reqId, status: 'PENDING' } } };
+    const change = approve
+        ? { $set: { 'withdrawals.$[w].status': 'PAID' }, $inc: { totalWithdrawn: pr.amount } }
+        : { $set: { 'withdrawals.$[w].status': 'DECLINED' }, $inc: { balance: pr.amount } };
+    const result = await User.updateOne(match, change, af);
+    if (!result.matchedCount) {
+        return { ok: false, message: 'Balance was not deducted for this request. Removed, do NOT pay.' };
+    }
+
     if (approve) {
-        await User.updateOne(
-            { id: pr.userId },
-            { $set: { 'withdrawals.$[w].status': 'PAID' }, $inc: { totalWithdrawn: pr.amount } },
-            af
-        );
         sendMsg(pr.userId, `✅ Your withdrawal of <b>${pr.amount} $SHIBA</b> has been approved and paid!`);
 
         // Payment channel (aur agar set ho to group) par automatic post
@@ -670,11 +713,6 @@ async function resolveWithdraw(reqId, approve) {
             for (const target of POST_TARGETS) await sendMsg(target, post);
         } catch (e) { console.log('Channel post error:', e.message); }
     } else {
-        await User.updateOne(
-            { id: pr.userId },
-            { $set: { 'withdrawals.$[w].status': 'DECLINED' }, $inc: { balance: pr.amount } },
-            af
-        );
         sendMsg(pr.userId, `❌ Your withdrawal of <b>${pr.amount} $SHIBA</b> was declined and the amount was refunded.`);
     }
     return { ok: true, pr };
@@ -711,7 +749,7 @@ app.post('/api/webhook', async (req, res) => {
                     { $set: { username: name } },
                     { upsert: true, new: true, setDefaultsOnInsert: true }
                 );
-                if (referrer && !user.referredBy && !user.isVerified) {
+                if (referrer && !user.referredBy && !user.isVerified && !user.welcomeGiven) {
                     await User.updateOne({ id: chatId, referredBy: null }, { referredBy: referrer });
                 }
 
@@ -738,7 +776,7 @@ app.post('/api/webhook', async (req, res) => {
 
             const approve = m[1] === 'approve';
             const r = await resolveWithdraw(m[2], approve);
-            if (!r.ok) return tg('answerCallbackQuery', { callback_query_id: q.id, text: 'Already handled!' });
+            if (!r.ok) return tg('answerCallbackQuery', { callback_query_id: q.id, text: r.message, show_alert: true });
 
             tg('editMessageText', {
                 chat_id: chatId,
@@ -825,7 +863,7 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
     const userBox = found ? `<div class="box">
 <p>👤 <b>${esc(found.username)}</b> | ID: <code>${esc(found.id)}</code></p>
 <p>💰 Balance: <b>${found.balance} $SHIBA</b> | 📤 Total Withdrawn: <b>${found.totalWithdrawn}</b></p>
-<p>📺 Ads Watched: <b>${found.adsWatched || 0}</b> | 👥 Total Referrals: <b>${found.referrals.length}</b> | 👆 Tap today: <b>${tapTodayOf(found)} / ${TAP_DAILY_CAP}</b></p>
+<p>📺 Ads Watched: <b>${found.adsWatched || 0}</b> (aaj: <b>${adTodayOf(found)}</b>) | 👥 Total Referrals: <b>${found.referrals.length}</b> | 👆 Tap today: <b>${tapTodayOf(found)} / ${TAP_DAILY_CAP}</b></p>
 <p>✅ Verified: ${found.isVerified ? 'Yes' : 'No'} | 🚫 Banned: ${found.isBanned ? 'Yes' : 'No'} | Referred by: ${esc(found.referredBy || 'Direct')}</p>
 <div class="row"><input type="number" id="amt" placeholder="Amount">
 <button class="b g" data-act="bal" data-do="add" data-uid="${esc(found.id)}">+ Add</button>
