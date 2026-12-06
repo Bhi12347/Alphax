@@ -710,7 +710,11 @@ async function resolveWithdraw(reqId, approve) {
                 `💰 Amount: <b>${Number(pr.amount).toLocaleString('en-US')} $Shiba</b>\n` +
                 `🏦 Wallet Address:\n<code>${esc(pr.address)}</code>\n\n` +
                 `🚀 Start earning free $Shib today!\n@${BOT_USERNAME}`;
-            for (const target of POST_TARGETS) await sendMsg(target, post);
+            const postButtons = { inline_keyboard: [
+                [{ text: '💰 Earn $Baby Doge', url: 'https://t.me/BabydogeTapfiTg_Bot' }],
+                [{ text: '💰 Earn $Cat Coin', url: 'https://t.me/CatCoinAirdropTG_Bot' }]
+            ] };
+            for (const target of POST_TARGETS) await sendMsg(target, post, postButtons);
         } catch (e) { console.log('Channel post error:', e.message); }
     } else {
         sendMsg(pr.userId, `❌ Your withdrawal of <b>${pr.amount} $SHIBA</b> was declined and the amount was refunded.`);
