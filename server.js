@@ -25,13 +25,13 @@ const WEBHOOK_SECRET = crypto.createHash('sha256').update('wh' + BOT_TOKEN).dige
 const WELCOME_BONUS = 100;   // 🎁 Bonus (pehli baar verify hone par)
 const REF_BONUS = 1000;      // 👥 Referrals
 const TASK_REWARD = 300;     // ✅ Tasks (per task)
-const AD_REWARD = 100;       // 📺 Per ad
+const AD_REWARD = 60;        // 📺 Per ad (60 $SHIBA)
 const AD_DAILY_LIMIT = 0;    // 0 = unlimited ads
 const REF_NEED_ADS = 3;      // referral tab count ho jab naya user itne ads dekhe (0 = verify par hi)
 
 // ---------- TAP & EARN ----------
 const TAP_REWARD = 0.5;        // 1 tap = 0.5 $SHIBA
-const TAP_DAILY_CAP = 500;     // ek din ki max earning ($SHIBA)
+const TAP_DAILY_CAP = 300;     // ek din ki max earning ($SHIBA)
 const TAP_MAX_TPS = 12;        // insani limit: taps / second
 
 const MIN_WITHDRAW = 5000;
@@ -353,6 +353,7 @@ function publicUser(u, pending, adSession) {
         serverTime: Date.now(),
         isVerified: u.isVerified,
         adsWatched: u.adsWatched || 0,
+        adReward: AD_REWARD,
         dailyAds: AD_DAILY_LIMIT ? { today: adTodayOf(u), limit: AD_DAILY_LIMIT } : null,
         refNeedAds: REF_NEED_ADS,
         tap: {
@@ -394,7 +395,7 @@ app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (req, res) => res.send('OK'));
-app.get('/api/ping', (req, res) => res.json({ ok: true, version: 'v13-ref-security' }));
+app.get('/api/ping', (req, res) => res.json({ ok: true, version: 'v14-ad60-tap300' }));
 
 // ---------- USER API ----------
 
@@ -559,7 +560,7 @@ app.post('/api/yt/claim', auth, wrap(ytClaim));
 app.post('/api/proof/start', auth, wrap(ytSubmit));
 app.post('/api/proof/claim', auth, wrap(ytClaim));
 
-// ---------- ADS (unlimited, per ad 100 $SHIBA, 15 second watch lazmi) ----------
+// ---------- ADS (unlimited, per ad 60 $SHIBA, 15 second watch lazmi) ----------
 // 1) Start: user Open dabata hai -> server time note karta hai
 // 2) Claim: 15 second se pehle claim REJECT, baad mein reward + session delete
 
@@ -707,12 +708,12 @@ async function resolveWithdraw(reqId, approve) {
                 `🎉 <b>New Withdrawal Successfully Processed!</b> ✅\n\n` +
                 `👤 User: ${esc(uname)}\n` +
                 `🆔 User ID: <code>${esc(pr.userId)}</code>\n` +
-                `💰 Amount: <b>${Number(pr.amount).toLocaleString('en-US')} $Shiba</b>\n` +
+                `💰 Amount: <b>${Number(pr.amount).toLocaleString('en-US')} $SHIB</b>\n` +
                 `🏦 Wallet Address:\n<code>${esc(pr.address)}</code>\n\n` +
                 `🚀 Start earning free $Shib today!\n@${BOT_USERNAME}`;
             const postButtons = { inline_keyboard: [
                 [{ text: '💰 Earn $Baby Doge', url: 'https://t.me/BabydogeTapfiTg_Bot' }],
-                [{ text: '💰 Earn $Cat Coin', url: 'https://t.me/CatCoinAirdropTG_Bot' }]
+                [{ text: '💰 Earn $Gold Coin', url: 'https://t.me/GoldCoinsAirdropTg_Bot' }]
             ] };
             for (const target of POST_TARGETS) await sendMsg(target, post, postButtons);
         } catch (e) { console.log('Channel post error:', e.message); }
