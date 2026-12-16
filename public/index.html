@@ -358,7 +358,7 @@ p[style*="94a3b8"]{color:#85747b !important}
 .btn-disabled::before,.btn-collect.btn-disabled::before{display:none}
 .btn i{margin-right:6px}
 .btn-collect{width:auto;padding:13px 20px}
-.ad-btn{padding:9px 18px;border-radius:12px;font-size:11px}
+.ad-btn{padding:9px 18px;border-radius:12px;font-size:11px;white-space:nowrap}
 
 .task-pill{border-radius:14px;box-shadow:0 3px 8px rgba(227,17,43,.12);transform:none !important}
 .task-pill.active{background:linear-gradient(135deg,#ff4d63,#c80f27);box-shadow:0 6px 14px rgba(227,17,43,.35)}
@@ -539,15 +539,15 @@ p[style*="94a3b8"]{color:#85747b !important}
 
         <div class="stat-grid">
             <div class="stat"><span>TAP TODAY</span><b id="stat-tap-today">0</b></div>
-            <div class="stat"><span>DAILY CAP</span><b id="stat-tap-cap">500</b></div>
+            <div class="stat"><span>DAILY CAP</span><b id="stat-tap-cap">300</b></div>
             <div class="stat"><span>PER TAP</span><b id="stat-tap-reward">0.5</b></div>
         </div>
-        <div class="stat-note">Tap the coin to earn $SHIBA (max 500 $SHIBA per day)</div>
+        <div class="stat-note" id="tap-note">Tap the coin to earn $SHIBA (max 300 $SHIBA per day)</div>
 
         <div class="card tap-card">
             <span class="card-label">TAP & EARN</span>
             <div style="font-size:12px;font-weight:700;margin-top:8px;">
-                Today: <span id="tap-today">0</span> / <span id="tap-cap">500</span> $SHIBA
+                Today: <span id="tap-today">0</span> / <span id="tap-cap">300</span> $SHIBA
             </div>
             <div class="tap-bar-wrap"><i id="tap-bar" class="tap-bar"></i></div>
             <div class="tap-coin" id="tap-coin">🐕</div>
@@ -581,7 +581,7 @@ p[style*="94a3b8"]{color:#85747b !important}
             </div>
         </div>
 
-        <!-- ADS (unlimited, infinite scroll) -->
+        <!-- ADS (ek ke baad ek: current ad claim hone par hi agla khulta hai) -->
         <div id="task-ads" style="display:none;">
             <div id="ads-list"></div>
             <div class="ads-more" id="ads-sentinel"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading more ads...</div>
@@ -1079,10 +1079,10 @@ function renderReferrals() {
    TAP & EARN
    Coin ya TAP button par tap -> har tap 0.5 $SHIBA (local preview).
    Taps 1 second ke andar batch hokar server par jaate hain.
-   Server daily cap (500) aur taps/second limit enforce karta hai.
+   Server daily cap (300) aur taps/second limit enforce karta hai.
    ===================================================== */
 const TAP_FALLBACK_REWARD = 0.5;
-const TAP_FALLBACK_CAP = 500;
+const TAP_FALLBACK_CAP = 300;
 let tapPending = 0;        // abhi tak server par nahi bheje gaye taps
 let tapSending = false;
 let tapFlushTimer = null;
@@ -1098,6 +1098,7 @@ function renderTap() {
     document.getElementById('stat-tap-today').innerText = Number(today).toFixed(1);
     document.getElementById('stat-tap-cap').innerText = S.tap.cap;
     document.getElementById('stat-tap-reward').innerText = S.tap.reward;
+    document.getElementById('tap-note').innerText = 'Tap the coin to earn $SHIBA (max ' + S.tap.cap + ' $SHIBA per day)';
     const pct = Math.min(100, (today / S.tap.cap) * 100);
     document.getElementById('tap-bar').style.width = pct + '%';
 }
@@ -1268,8 +1269,21 @@ async function handleYT(id, link) {
 }
 
 /* =====================================================
-   ADS  (unlimited, +100 $SHIBA per ad, 15 second watch lazmi)
+   ADS  (60 $SHIBA per ad, ek ke baad ek)
+   -----------------------------------------------------
+   Rules:
+   1) Sirf CURRENT ad (#adsWatched+1) khulta hai. Baaki sab "Locked".
+      Ad claim hone par hi agla ad khulta hai.
+   2) Open dabane ke baad user ko ad page par kam az kam 15 second rehna hai
+      (app se bahar / background me). Wapas aane par:
+        - 15s se kam  -> session cancel, timer NAHI chalta, "Open Ad Again"
+        - 15s ya zyada -> "Claim" khul jata hai
+   3) Agar ad app ke andar hi (SDK overlay) poora chal jaye aur SDK "finished" bataye
+      to bhi Claim khulta hai.
    ===================================================== */
+const AD_FALLBACK_REWARD = 60;
+function adReward() { return (S && S.adReward) || AD_FALLBACK_REWARD; }
+
 function taskSub(which) {
     $id('task-social').style.display = which === 'social' ? 'block' : 'none';
     $id('task-ads').style.display = which === 'ads' ? 'block' : 'none';
@@ -1279,8 +1293,8 @@ function taskSub(which) {
 }
 
 let adsCount = 10;
-let adHidden = false;
-let adExternal = false;   // true = backup link (browser) khula, tab visibility check chalega
+// phase: 'idle' | 'watching' (ad khula hai, user abhi wapas nahi aaya) | 'ready' (15s poore, Claim allowed)
+const adState = { n: 0, phase: 'idle', t0: 0, awayAt: 0, sawAway: false, failedFor: 0 };
 
 function renderAds() {
     const box = $id('ads-list');
@@ -1290,7 +1304,7 @@ function renderAds() {
     for (let i = 0; i < adsCount; i++) {
         const n = base + i;
         h += '<div class="history-item ad-item"><div><b>Watch Ad #' + n + '</b><br>' +
-            '<span style="font-size:10px;color:#f5c542;font-weight:bold;">+100 $SHIBA</span>' +
+            '<span style="font-size:10px;color:#f5c542;font-weight:bold;">+' + adReward() + ' $SHIBA</span>' +
             '<span style="font-size:9px;color:#d9b97a;font-weight:600;line-height:1.4;display:block;margin-top:3px;">Open the ad, watch it fully (15s) &amp; come back to claim your reward!</span></div>' +
             '<button class="btn btn-green ad-btn" id="ad-btn-' + n + '" onclick="handleAd(' + n + ')">Open</button></div>';
     }
@@ -1300,13 +1314,30 @@ function renderAds() {
 
 function tickAds() {
     if (!S) return;
+    const base = (S.adsWatched || 0) + 1;
+
+    // Server par session nahi raha / alag ad ka hai -> local state reset
+    if (adState.phase !== 'idle' && (!S.ad || S.ad.adNo !== adState.n)) adState.phase = 'idle';
+    // Ad khula par kisi bhi event ke baghair 2 minute guzar gaye -> dobara open karna hoga
+    if (adState.phase === 'watching' && !adState.awayAt && Date.now() - adState.t0 > 120000) {
+        adState.phase = 'idle'; adState.failedFor = adState.n;
+    }
+
     document.querySelectorAll('.ad-btn').forEach(b => {
         const n = Number(b.id.replace('ad-btn-', ''));
-        let text = 'Open', cls = 'btn ad-btn btn-green';
-        if (S.ad && S.ad.adNo === n) {
+        let text, cls;
+        if (n !== base) {
+            text = 'Locked'; cls = 'btn ad-btn btn-disabled';
+        } else if (adState.phase === 'watching') {
+            text = 'Watching...'; cls = 'btn ad-btn btn-disabled';
+        } else if (adState.phase === 'ready') {
             const left = AD_WATCH_MS - (Date.now() + timeOffset - S.ad.startedAt);
             if (left > 0) { text = 'Wait ' + Math.ceil(left / 1000) + 's'; cls = 'btn ad-btn btn-disabled'; }
             else { text = 'Claim'; cls = 'btn ad-btn btn-gold'; }
+        } else if (adState.failedFor === n || (S.ad && S.ad.adNo === n)) {
+            text = 'Open Ad Again'; cls = 'btn ad-btn btn-green';
+        } else {
+            text = 'Open'; cls = 'btn ad-btn btn-green';
         }
         if (b.innerText !== text) b.innerText = text;
         if (b.className !== cls) b.className = cls;
@@ -1316,10 +1347,7 @@ setInterval(tickAds, 1000);
 
 // Ad SDK: odd ad = Rewarded Interstitial, even ad = Rewarded Popup. Error aaye to backup link khulega.
 function showAd(n) {
-    adExternal = false;
     if (typeof show_12395972 !== 'function') {
-        adExternal = true;
-        adHidden = false;
         openLink(AD_LINK);
         return;
     }
@@ -1327,50 +1355,107 @@ function showAd(n) {
     try { p = (n % 2 === 1) ? show_12395972() : show_12395972('pop'); }
     catch (e) { p = Promise.reject(e); }
     Promise.resolve(p)
-        .then(() => showToast('Ad finished! Wait for the timer, then tap Claim.'))
-        .catch(() => { adExternal = true; adHidden = false; openLink(AD_LINK); });
+        .then(() => {
+            // SDK ne ad poora hone ka signal diya. Agar user ad ke website par gaya ho to
+            // faisla "away" time se hoga; warna (ad app ke andar hi chala) thodi der baad Claim allow.
+            setTimeout(() => {
+                if (adState.phase === 'watching' && adState.n === n && !adState.sawAway && !adState.awayAt) {
+                    adState.phase = 'ready';
+                    showToast('Ad finished! Tap Claim when it unlocks.');
+                    tickAds();
+                }
+            }, 1500);
+        })
+        .catch(() => { openLink(AD_LINK); });
+}
+
+// User ad ke website par gaya (app background / hidden)
+function adAwayStart() {
+    if (adState.phase !== 'watching' || adState.awayAt) return;
+    adState.awayAt = Date.now();
+    adState.sawAway = true;
+}
+
+// User wapas aaya: ek hi trip me kam az kam 15 second hona chahiye
+function adAwayEnd() {
+    if (adState.phase !== 'watching' || !adState.awayAt) return;
+    const ms = Date.now() - adState.awayAt;
+    adState.awayAt = 0;
+    if (ms >= AD_WATCH_MS) {
+        adState.phase = 'ready';
+        showToast('Ad watched! Now tap Claim.');
+        tickAds();
+    } else {
+        adFail();
+    }
+}
+
+function adFail() {
+    adState.phase = 'idle';
+    adState.failedFor = adState.n;
+    adState.awayAt = 0;
+    showToast('Ad closed too early! Watch the full 15 seconds, then tap "Open Ad Again".');
+    tickAds();
+    api('/api/ad/cancel').then(r => { if (r && r.ok && r.data) setState(r.data); else tickAds(); });
 }
 
 async function handleAd(n) {
     if (!S || !S.isVerified) { showVerify(); return; }
     if (busy) return;
 
-    if (S.ad && S.ad.adNo === n) {
+    const base = (S.adsWatched || 0) + 1;
+    if (n !== base) { showToast('Please claim your current ad first.'); return; }
+
+    if (adState.phase === 'watching' && S.ad && S.ad.adNo === n) {
+        showToast('Please watch the ad for the full 15 seconds, then come back.');
+        return;
+    }
+
+    // CLAIM
+    if (adState.phase === 'ready' && S.ad && S.ad.adNo === n) {
         const left = AD_WATCH_MS - (Date.now() + timeOffset - S.ad.startedAt);
-        if (left > 0) { showToast('Please watch the ad fully. ' + Math.ceil(left / 1000) + 's remaining.'); return; }
+        if (left > 0) { showToast('Please wait ' + Math.ceil(left / 1000) + 's.'); return; }
         busy = true;
         const r = await api('/api/ad/claim');
         busy = false;
         if (!r.ok) {
+            adState.phase = 'idle'; adState.failedFor = n;
             showToast(r.error || 'Error');
-            if (r.data) setState(r.data);
+            if (r.data) setState(r.data); else tickAds();
             return;
         }
+        adState.phase = 'idle'; adState.failedFor = 0; adState.n = 0;
         setState(r.data);
-        showToast('+100 $SHIBA claimed!');
+        showToast('+' + adReward() + ' $SHIBA claimed!');
         return;
     }
 
+    // OPEN / OPEN AD AGAIN (naya session, server time dobara shuru)
     busy = true;
     const r = await api('/api/ad/start', { adNo: n });
     busy = false;
-    if (!r.ok) { showToast(r.error || 'Error'); return; }
+    if (!r.ok) {
+        showToast(r.error || 'Error');
+        if (r.data) setState(r.data);
+        return;
+    }
     setState(r.data);
-    adHidden = false;
+    adState.n = n; adState.phase = 'watching'; adState.t0 = Date.now();
+    adState.awayAt = 0; adState.sawAway = false; adState.failedFor = 0;
+    tickAds();
     showAd(n);
 }
 
+// App background / foreground tracking (ad website par rehne ka waqt napne ke liye)
 document.addEventListener('visibilitychange', () => {
-    if (!S || !S.ad || !adExternal) return;
-    if (document.hidden) { adHidden = true; return; }
-    if (!adHidden) return;
-    adHidden = false;
-    const el = Date.now() + timeOffset - S.ad.startedAt;
-    if (el < AD_WATCH_MS) {
-        showToast('Watch the ad fully for 15 seconds, then come back to claim.');
-        api('/api/ad/cancel').then(r => { if (r && r.ok) setState(r.data); });
-    }
+    if (document.hidden) adAwayStart(); else adAwayEnd();
 });
+try {
+    if (tg && tg.onEvent) {
+        tg.onEvent('deactivated', adAwayStart);
+        tg.onEvent('activated', adAwayEnd);
+    }
+} catch (e) {}
 
 (function () {
     const s = $id('ads-sentinel');
