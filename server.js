@@ -23,15 +23,15 @@ const WEBHOOK_SECRET = crypto.createHash('sha256').update('wh' + BOT_TOKEN).dige
 
 // ---------- REWARDS ----------
 const WELCOME_BONUS = 100;   // 🎁 Bonus (pehli baar verify hone par)
-const REF_BONUS = 1000;      // 👥 Referrals
-const TASK_REWARD = 300;     // ✅ Tasks (per task)
-const AD_REWARD = 60;        // 📺 Per ad (60 $SHIBA)
+const REF_BONUS = 500;       // 👥 Referrals
+const TASK_REWARD = 250;     // ✅ Tasks (per task)
+const AD_REWARD = 50;        // 📺 Per ad (50 $SHIBA)
 const AD_DAILY_LIMIT = 0;    // 0 = unlimited ads
 const REF_NEED_ADS = 3;      // referral tab count ho jab naya user itne ads dekhe (0 = verify par hi)
 
 // ---------- TAP & EARN ----------
 const TAP_REWARD = 0.5;        // 1 tap = 0.5 $SHIBA
-const TAP_DAILY_CAP = 300;     // ek din ki max earning ($SHIBA)
+const TAP_DAILY_CAP = 200;     // ek din ki max earning ($SHIBA)
 const TAP_MAX_TPS = 12;        // insani limit: taps / second
 
 const MIN_WITHDRAW = 5000;
@@ -395,7 +395,7 @@ app.use(express.urlencoded({ extended: false, limit: '10kb' }));
 app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (req, res) => res.send('OK'));
-app.get('/api/ping', (req, res) => res.json({ ok: true, version: 'v14-ad60-tap300' }));
+app.get('/api/ping', (req, res) => res.json({ ok: true, version: 'v15-ad50-tap200' }));
 
 // ---------- USER API ----------
 
@@ -560,7 +560,7 @@ app.post('/api/yt/claim', auth, wrap(ytClaim));
 app.post('/api/proof/start', auth, wrap(ytSubmit));
 app.post('/api/proof/claim', auth, wrap(ytClaim));
 
-// ---------- ADS (unlimited, per ad 60 $SHIBA, 15 second watch lazmi) ----------
+// ---------- ADS (unlimited, per ad 50 $SHIBA, 15 second watch lazmi) ----------
 // 1) Start: user Open dabata hai -> server time note karta hai
 // 2) Claim: 15 second se pehle claim REJECT, baad mein reward + session delete
 
